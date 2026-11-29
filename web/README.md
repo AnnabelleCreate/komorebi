@@ -1,8 +1,40 @@
 # Komorebi web beta (Vercel)
 
-This folder is the interactive web version of the Komorebi beta. Vercel serves it as a static site (see `vercel.json` at the repo root: `outputDirectory: web`, no build step).
+The web version of the Komorebi app in `Komorebi/` (SwiftUI). It mirrors the Xcode project screen by screen, so the beta can be opened on any phone or laptop from the Vercel link. Vercel serves this folder as a static site (`vercel.json` at the repo root: `outputDirectory: web`, no build step).
 
-- `index.html` is the whole app: Tonight, reading and audiobook, sand garden, lantern, kit of the month checkout, Live Activity and lock screen preview.
-- `audio/` holds the narrated audiobooks (LibriVox, public domain), loaded as `audio/<story-id>.mp3`.
+## What's here
 
-The native SwiftUI app lives in `Komorebi/` and is built by GitHub Actions. Vercel cannot run it; it only serves this folder.
+| File | Mirrors in the Swift app |
+| --- | --- |
+| `js/core.js` | `AppStore`, `AppState`, `StoryLibrary`/`StoryText`, `SoundEngine`, `NarrationPlayer`, `Haptics`, `Router`, `LoadingView` |
+| `js/screens.js` | `TonightView`, `BookDetailView`, `KitsViews` + `Checkout`, `ProfileView`, `SettingsView`, `OnboardingView` |
+| `js/reader.js` | `ReaderView` (pages, read-along, bookmark, comfort sheet) and `ListenView` (sleep timer, still awake, screen off) |
+| `js/lantern.js` | `LanternView` + `BreathDetector` (microphone loudness only, nothing recorded) |
+| `js/garden.js` | `GardenEngine` + `GardenController` + `GardenView` (saved garden, steady touch, one-tap raking) |
+| `js/widgets.js` | `KomorebiWidgets` (go-to widget, story widget, Lock Screen, Live Activity), shown beside the phone on wide screens |
+| `css/app.css` | `Palette`, `KFont` and the shared components |
+
+Everything a person does is saved in this browser's `localStorage` (like the app's on-device save). Lantern thoughts are never saved.
+
+## Keeping it in sync with Xcode
+
+Images, fonts, sounds, narration and `stories.json` are copied from the Xcode project. After changing any of them, run from the repo root:
+
+```
+python web/sync-assets.py
+```
+
+It also converts the CAF ambient loops to WAV, because browsers can't play CAF.
+
+When a SwiftUI screen changes, make the same change in the matching file above, so the Vercel link keeps matching what Xcode shows.
+
+## Running it locally
+
+```
+cd web
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. Narration seeking needs a server that supports byte ranges (Vercel does; Python's simple server doesn't), so test the player on the Vercel link.
+
+Deep links work as URL hashes, the same as the app's `komorebi://` links: `#open/garden`, `#lantern`, `#listen/yuki-onna`, `#kits`.
