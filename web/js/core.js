@@ -373,7 +373,12 @@ const Narration = (() => {
       Haptics.selection(); emit();
     },
     addFifteenMinutes() { N.askStillAwake = false; N.setSleepTimer("fifteen"); N.play(); },
-    stop() { savePosition(); audio.pause(); N.isPlaying = false; N.sleepTimer = "off"; N.sleepEndsAt = null; N.liveEnded = true; emit(); },
+    // Stop (the Live Activity's Stop button): voice off, sleep timer cleared, activity gone; the place is kept.
+    stop() {
+      if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = 0; }
+      savePosition(); audio.pause(); setVol(1);
+      N.isPlaying = false; N.sleepTimer = "off"; N.sleepEndsAt = null; N.liveEnded = true; emit(); Store.emit();
+    },
   });
   setInterval(() => { if (N.sleepEndsAt) emit(); }, 1000);
   window.addEventListener("pagehide", () => { savePosition(); Store.saveNow(); });

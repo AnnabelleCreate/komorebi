@@ -315,7 +315,7 @@ input[type=time] { min-height: 36px; padding: 0 10px; border-radius: 8px; border
 .wsmall { width: 158px; height: 158px; border-radius: 22px; overflow: hidden; position: relative; background: var(--card); cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-align: left; }
 .wmed .col > * { flex-shrink: 0; }
 .wmed { width: 338px; height: 158px; border-radius: 22px; overflow: hidden; position: relative; background: var(--card); cursor: pointer; display: flex; gap: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-align: left; }
-.lock { width: 338px; border-radius: 24px; padding: 14px 16px; background: rgba(28,33,57,.92); box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 10px; }
+.lock { width: 338px; border-radius: 24px; padding: 18px 20px 16px; background: rgba(28,33,57,.92); box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 8px; }
 .lockwall { border-radius: 28px; padding: 18px 11px; background: linear-gradient(160deg, #2B2F4D, #141726 70%); display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .lockwall .time { font: 700 64px/1 var(--head); color: rgba(251,237,214,.92); }
 .lockwall .date { font: 500 15px/1 var(--body); color: rgba(251,237,214,.8); }

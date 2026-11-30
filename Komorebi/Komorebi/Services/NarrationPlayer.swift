@@ -57,10 +57,11 @@ final class NarrationPlayer {
             guard let self else { return }
             switch action {
             case "add15": self.addTime(minutes: 15)
-            case "stop": self.pause(); LiveActivityManager.shared.end()
+            case "stop": self.stopFromLockScreen()
             default: self.toggle()
             }
         }
+        ListeningControl.listenForWidgetButtons()
         let center = NotificationCenter.default
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             self?.handleInterruption(note)
@@ -238,7 +239,23 @@ final class NarrationPlayer {
         }
     }
 
-    /// "Still awake? Add time": pushes the fade-out later.
+    /// The Live Activity's Stop button: stop the voice, clear the sleep timer and take the activity off the
+    /// Lock Screen. The place in the story is kept, so it resumes from here next time.
+    private func stopFromLockScreen() {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        player?.pause()
+        player?.volume = 1
+        isPlaying = false
+        sleepTimer = .off
+        sleepEndsAt = nil
+        savePosition()
+        updateNowPlaying()
+        LiveActivityManager.shared.end()
+    }
+
+    /// "Still awake? Add time" and the Live Activity's +15 min: pushes the fade-out later.
+    /// With no sleep timer running, it starts one that ends 15 minutes from now.
     func addTime(minutes: Double) {
         let base = max(Date(), sleepEndsAt ?? Date())
         sleepEndsAt = base.addingTimeInterval(minutes * 60)

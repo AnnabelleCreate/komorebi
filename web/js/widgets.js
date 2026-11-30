@@ -26,7 +26,7 @@ function activityCopy(w) {
   return { label: (reading ? "Continue " : "Read ") + w.act.title, sub: reading && w.minutesLeft > 0 ? `${w.minutesLeft} min left` : w.act.shortLine, button: reading ? "Continue" : "Read", ic: "book", cover: w.act.id };
 }
 const Widgets = (() => {
-  let el = null, pending = 0;
+  let el = null, pending = 0, lastHTML = "";
   function art(c) {
     return c.cover ? `<div style="position:absolute;inset:0;background:var(--raised);display:grid;place-items:center;padding:14px 0"><img src="img/cover-${c.cover}.png" alt="" style="height:100%;border-radius:2px 5px 5px 2px"></div>` : `<img src="${c.art}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
   }
@@ -36,15 +36,20 @@ const Widgets = (() => {
     const link = "komorebi://open/" + w.act.id, storyLink = w.story ? "komorebi://open/" + w.story.id : "komorebi://tonight";
     const sym = c.cover ? "book" : w.act.id === "lantern" ? "flame" : "leaf";
     const now = new Date();
+    let dyn = null;
     const live = N.story && !N.liveEnded ? (() => {
+      // The countdown, elapsed time and progress change every second; they are filled in after the markup
+      // (see below), so the buttons aren't rebuilt every second and a click always lands.
       const left = N.sleepEndsAt && N.sleepEndsAt > Date.now() ? playbackTime((N.sleepEndsAt - Date.now()) / 1000) : null;
-      return `<div class="lock"><div class="row between"><span class="md cg" style="font-size:15px">komorebi</span><span class="cg">${icon("headphones", 18)}</span></div>
-        <div class="row between"><span class="ttl one" style="font-size:20px">${esc(N.story.title)}</span><button class="ib" style="width:32px;height:32px" data-w="toggle" aria-label="${N.isPlaying ? "Pause" : "Play"}">${icon(N.isPlaying ? "pause" : "play.fill", 20)}</button></div>
-        <div class="col g4"><div class="progress" style="background:rgba(255,255,255,.2)"><i style="background:var(--text);width:${N.duration ? Math.min(100, N.elapsed / N.duration * 100) : 0}%"></i></div><div class="row between bd c2" style="font-size:12px"><span>${playbackTime(N.elapsed)}</span><span>${playbackTime(N.duration)}</span></div></div>
-        <div class="row g8"><div class="col grow"><span class="bd c2" style="font-size:13px">Sleep timer</span><span class="md cg" style="font-size:16px;font-variant-numeric:tabular-nums">${left || "Off"}</span></div>
-          <button class="md" style="font-size:14px;height:36px;padding:0 16px;border-radius:8px;background:var(--gold);color:var(--bg)" data-w="add15">+15 min</button><button class="md" style="font-size:14px;height:36px;padding:0 16px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--text)" data-w="stop">Stop</button></div></div>`;
+      dyn = { laTimer: left || "Off", laEl: playbackTime(N.elapsed), laBar: (N.duration ? Math.min(100, N.elapsed / N.duration * 100) : 0) + "%" };
+      // Same layout as ListeningLockScreenView: compact rows, more room above and below (iOS allows 160 pt).
+      return `<div class="lock"><div class="row g12"><div class="col grow" style="gap:2px;min-width:0"><span class="row md cg" style="gap:5px;font-size:12px">${icon("headphones", 12)}komorebi</span><span class="ttl one" style="font-size:18px">${esc(N.story.title)}</span></div>
+          <button style="width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:rgba(251,237,214,.12);color:var(--text)" data-w="toggle" aria-label="${N.isPlaying ? "Pause" : "Play"}">${icon(N.isPlaying ? "pause.fill" : "play.fill", 16)}</button></div>
+        <div class="col g4"><div class="progress" style="background:rgba(255,255,255,.2)"><i id="laBar" style="background:var(--text);width:0"></i></div><div class="row between bd c2" style="font-size:12px"><span id="laEl"></span><span>${playbackTime(N.duration)}</span></div></div>
+        <div class="row g8"><div class="col grow"><span class="bd c2" style="font-size:12px">Sleep timer</span><span class="md cg" id="laTimer" style="font-size:15px;font-variant-numeric:tabular-nums"></span></div>
+          <button class="md" style="font-size:14px;height:32px;padding:0 14px;border-radius:8px;background:var(--gold);color:var(--bg)" data-w="add15" aria-label="Add 15 minutes to the sleep timer">+15 min</button><button class="md" style="font-size:14px;height:32px;padding:0 14px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--text)" data-w="stop" aria-label="Stop the story">Stop</button></div></div>`;
     })() : "";
-    el.innerHTML = `<div class="col g6"><h1>Komorebi</h1><p>The web version of the beta, built from the Xcode project. On iPhone, these widgets live on the Home Screen and Lock Screen. They update as you use the app, and tapping one opens it, just like on a phone.</p></div>
+    const html = `<div class="col g6"><h1>Komorebi</h1><p>The web version of the beta, built from the Xcode project. On iPhone, these widgets live on the Home Screen and Lock Screen. They update as you use the app, and tapping one opens it, just like on a phone.</p></div>
       <div class="col g10"><h2>HOME SCREEN · YOUR GO-TO</h2>
         <button class="wmed" data-link="${link}"><div style="position:relative;flex:1;border-radius:12px;overflow:hidden">${art(c)}</div>
           <div class="col g6" style="flex:1;padding:4px 0">${evening ? `<span class="md cg" style="font-size:11px;letter-spacing:.11em">TONIGHT</span>` : ""}<span class="ttl two" style="font-size:17px">${esc(c.label)}</span><span class="bd c2 two" style="font-size:13px">${evening ? "A little less to carry." : esc(c.sub)}</span><span class="grow"></span>
@@ -58,6 +63,12 @@ const Widgets = (() => {
             <button style="width:58px;height:58px;border-radius:29px;display:grid;place-items:center;color:#fff;background:conic-gradient(var(--gold) ${w.progress * 360}deg, rgba(255,255,255,.2) 0)" data-link="${storyLink}" aria-label="${w.story ? `${esc(w.story.title)}, ${Math.round(w.progress * 100)} percent` : "Komorebi stories"}"><span style="width:50px;height:50px;border-radius:25px;background:#1c1f33;display:grid;place-items:center">${icon("book", 18)}</span></button></div>
           ${live}</div></div>
       <p>Widget taps open the matching screen in the phone. Notifications use your browser’s permission.</p>`;
+    if (html !== lastHTML) { el.innerHTML = html; lastHTML = html; }
+    if (dyn) {
+      el.querySelector("#laTimer").textContent = dyn.laTimer;
+      el.querySelector("#laEl").textContent = dyn.laEl;
+      el.querySelector("#laBar").style.width = dyn.laBar;
+    }
   }
   function schedule() { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; render(); }); }
   return {
@@ -68,7 +79,7 @@ const Widgets = (() => {
         const b = e.target.closest("[data-w]"); if (!b) return;
         if (b.dataset.w === "toggle") Narration.toggle();
         if (b.dataset.w === "add15") Narration.addTime(15);
-        if (b.dataset.w === "stop") { Narration.pause(); Narration.stop(); render(); }
+        if (b.dataset.w === "stop") { Narration.stop(); render(); }
       });
       Store.on(schedule); Narration.on(schedule);
       setInterval(render, 30000); addEventListener("resize", schedule);

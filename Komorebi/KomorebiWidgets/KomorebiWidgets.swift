@@ -297,7 +297,7 @@ struct ListeningLiveActivity: Widget {
                         if let end = context.state.sleepEndsAt, end > Date() {
                             HStack(spacing: 4) {
                                 Text("Fades out in")
-                                Text(timerInterval: Date()...end, countsDown: true).monospacedDigit()
+                                Text(end, style: .timer).monospacedDigit()
                             }
                             .font(WFont.body(12)).foregroundStyle(Palette.gold)
                         }
@@ -309,7 +309,7 @@ struct ListeningLiveActivity: Widget {
                 Image(systemName: "headphones").foregroundStyle(Palette.gold)
             } compactTrailing: {
                 if let end = context.state.sleepEndsAt, end > Date() {
-                    Text(timerInterval: Date()...end, countsDown: true).monospacedDigit().frame(width: 44).foregroundStyle(Palette.gold)
+                    Text(end, style: .timer).monospacedDigit().frame(width: 44).foregroundStyle(Palette.gold)
                 } else {
                     Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill").foregroundStyle(Palette.gold)
                 }
@@ -352,22 +352,27 @@ struct PlaybackBar: View {
     }
 }
 
+/// The Lock Screen banner. iOS gives a Live Activity at most 160 pt of height, so the rows are kept compact and
+/// the padding generous; anything taller is squeezed at the top and bottom.
 struct ListeningLockScreenView: View {
     var context: ActivityViewContext<ListeningAttributes>
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("komorebi").font(WFont.medium(15)).foregroundStyle(Palette.gold)
-                Spacer()
-                Image(systemName: "headphones").font(.system(size: 18)).foregroundStyle(Palette.gold)
-            }
-            HStack {
-                Text(context.attributes.title).font(WFont.title(20)).foregroundStyle(Palette.text).lineLimit(1)
-                Spacer()
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "headphones").font(.system(size: 11, weight: .semibold))
+                        Text("komorebi").font(WFont.medium(12))
+                    }
+                    .foregroundStyle(Palette.gold)
+                    Text(context.attributes.title).font(WFont.title(18)).foregroundStyle(Palette.text).lineLimit(1)
+                }
+                Spacer(minLength: 0)
                 Button(intent: ListeningActionIntent(action: "toggle")) {
-                    Image(systemName: context.state.isPlaying ? "pause" : "play.fill")
-                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
-                        .frame(width: 32, height: 32)
+                    Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Palette.text.opacity(0.12)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(context.state.isPlaying ? "Pause" : "Play")
@@ -375,31 +380,35 @@ struct ListeningLockScreenView: View {
             PlaybackBar(state: context.state)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Sleep timer").font(WFont.body(13)).foregroundStyle(Palette.text2)
+                    Text("Sleep timer").font(WFont.body(12)).foregroundStyle(Palette.text2)
                     if let end = context.state.sleepEndsAt, end > Date() {
-                        Text(timerInterval: Date()...end, countsDown: true)
-                            .font(WFont.medium(16)).foregroundStyle(Palette.gold).monospacedDigit()
+                        // Counts down to the fade-out on its own, without the app updating it.
+                        Text(end, style: .timer)
+                            .font(WFont.medium(15)).foregroundStyle(Palette.gold).monospacedDigit()
                     } else {
-                        Text("Off").font(WFont.medium(16)).foregroundStyle(Palette.gold)
+                        Text("Off").font(WFont.medium(15)).foregroundStyle(Palette.gold)
                     }
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 Button(intent: ListeningActionIntent(action: "add15")) {
                     Text("+15 min").font(WFont.medium(14)).foregroundStyle(Palette.background)
-                        .padding(.horizontal, 16).frame(height: 36)
+                        .padding(.horizontal, 14).frame(height: 32)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Palette.gold))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Add 15 minutes to the sleep timer")
                 Button(intent: ListeningActionIntent(action: "stop")) {
                     Text("Stop").font(WFont.medium(14)).foregroundStyle(Palette.text)
-                        .padding(.horizontal, 16).frame(height: 36)
+                        .padding(.horizontal, 14).frame(height: 32)
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.text, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Stop the story")
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 18)
+        .padding(.top, 20)
+        .padding(.bottom, 18)
     }
 }
 
