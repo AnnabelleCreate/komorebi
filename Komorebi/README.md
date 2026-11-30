@@ -123,6 +123,7 @@ An **iPhone** on **iOS 17 or later**, in portrait. It's designed at the iPhone 1
 | Nov 24 | Book pages are laid out off the main thread. | Opening a long story or changing text size no longer risks freezing the screen. |
 | Nov 24 | Richer sand speckle in the sand garden; removed the shuffle-path button. | A more tactile sand texture; tracing paths still advance on their own. |
 | Nov 24 | 16 pt padding inside every widget and the Live Activity. | Text, images and buttons sat too close to the widget edges. |
+| Nov 29 | Lantern note: the keyboard's return key now reads "Done" and closes the keyboard, a Done button sits beside "Your thought", tapping the river or dragging the page down also closes it, the page scrolls, and the Fold buttons stay pinned just above the keyboard (app and web beta). | On iPhone the keyboard covered the Fold button and there was no way to close it, so people were stuck on the writing step. |
 | Nov 21 | Bundled Urbanist, Prompt and Literata and matched the Figma type scale. | The beta was falling back to system fonts; our design system uses Urbanist and Prompt. |
 | Nov 21 | Removed the Discover tab; rituals and the story shelf now live on Tonight. Added a three-tab bar with the gold pill from Figma. | Only a few activities; one home is simpler. |
 | Nov 21 | Favorites can be set as your **go-to**: it sits at the top of Tonight, and you can choose which favorite the widget opens. | Get to the activity you rely on in one tap. |

@@ -19,7 +19,8 @@ struct LanternView: View {
     /// 0 = note sits in its card, 1 = folded and tucked inside the lantern.
     @State private var fold: Double = 0
     @State private var noteInLantern = false
-    @FocusState private var writing: Bool
+    /// Whether the keyboard is up for the note.
+    @State private var writing = false
 
     private let limit = 160
 
@@ -85,7 +86,7 @@ struct LanternView: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             Button {
-                if step == .write { go(.begin) } else { dismiss() }
+                if step == .write { writing = false; go(.begin) } else { dismiss() }
             } label: {
                 Image(systemName: step == .begin || step == .write ? "arrow.left" : "xmark")
                     .font(.system(size: 18, weight: .medium))
@@ -126,7 +127,22 @@ struct LanternView: View {
 
     private var noteCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("YOUR THOUGHT").font(KFont.medium(14, relativeTo: .caption)).tracking(1).foregroundStyle(Palette.gold)
+            HStack {
+                Text("YOUR THOUGHT").font(KFont.medium(14, relativeTo: .caption)).tracking(1).foregroundStyle(Palette.gold)
+                Spacer()
+                if writing {
+                    // Closes the keyboard, so the buttons below are easy to reach.
+                    Button("Done") { writing = false }
+                        .font(KFont.medium(14, relativeTo: .caption))
+                        .foregroundStyle(Palette.gold)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -14)
+                        .accessibilityLabel("Done writing")
+                        .accessibilityHint("Closes the keyboard.")
+                        .transition(.opacity)
+                }
+            }
             ZStack(alignment: .topLeading) {
                 if thought.isEmpty {
                     Text("A worry, a thank-you, something unfinished…")
@@ -135,15 +151,8 @@ struct LanternView: View {
                         .padding(.top, 8).padding(.leading, 5)
                         .accessibilityHidden(true)
                 }
-                TextEditor(text: $thought)
-                    .font(KFont.body(16))
-                    .foregroundStyle(Palette.text)
-                    .scrollContentBackground(.hidden)
-                    .focused($writing)
-                    .accessibilityLabel("Your thought")
-                    .onChange(of: thought) { _, value in
-                        if value.count > limit { thought = String(value.prefix(limit)) }
-                    }
+                NoteField(text: $thought, isFocused: $writing, limit: limit)
+                    .frame(height: 118)
             }
         }
         .padding(16)
@@ -153,35 +162,62 @@ struct LanternView: View {
     }
 
     private func writeStep(_ panel: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The lantern stays visible above the note, waiting for it.
-            scene(panel)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("What’s on your mind?").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text("A worry, a thought, or a positive moment. How are you feeling today?")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
-                noteCard.padding(.top, 8)
-                HStack {
-                    Text("Not saved anywhere").font(KFont.body(14)).foregroundStyle(Palette.text3)
-                    Spacer()
-                    Text("\(thought.count)/\(limit)").font(KFont.body(14)).foregroundStyle(Palette.text3)
-                        .accessibilityLabel("\(limit - thought.count) characters left")
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // The lantern stays visible above the note, waiting for it. Tapping it closes the keyboard.
+                    scene(panel)
+                        .contentShape(Rectangle())
+                        .onTapGesture { writing = false }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("What’s on your mind?").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                        Text("A worry, a thought, or a positive moment. How are you feeling today?")
+                            .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        noteCard.padding(.top, 8)
+                        HStack {
+                            Text("Not saved anywhere").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                            Spacer()
+                            Text("\(thought.count)/\(limit)").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                                .accessibilityLabel("\(limit - thought.count) characters left")
+                        }
+                        .id("noteEnd")
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            Spacer(minLength: 8)
-            VStack(spacing: 4) {
-                Button("Fold into a lantern") { startFold() }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(thought.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Button("Release without words") { startFold() }
-                    .buttonStyle(GhostButtonStyle())
-                Text("Your words disappear when you release them or leave this ritual.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3).multilineTextAlignment(.center)
+            // Scroll when the keyboard is up; dragging the page down also tucks the keyboard away.
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Pinned just above the keyboard, so the next step is always reachable.
+                VStack(spacing: 4) {
+                    Button("Fold into a lantern") { startFold() }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(thought.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Release without words") { startFold() }
+                        .buttonStyle(GhostButtonStyle())
+                    if !writing {
+                        Text("Your words disappear when you release them or leave this ritual.")
+                            .font(KFont.body(14)).foregroundStyle(Palette.text3).multilineTextAlignment(.center)
+                            .transition(.opacity)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, writing ? 8 : 16)
+                .frame(maxWidth: .infinity)
+                .background(Palette.card)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            .animation(Motion.ease(reduce), value: writing)
+            .onChange(of: writing) { _, on in
+                guard on else { return }
+                // Once the keyboard has risen, bring the note and its counter into view.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(Motion.ease(reduce)) { proxy.scrollTo("noteEnd", anchor: .bottom) }
+                }
+            }
         }
         .transition(Motion.screen(reduce))
         .onAppear { writing = true }
@@ -552,6 +588,97 @@ struct LanternScene: View {
             // The folded note, once it's inside
             if noteInside {
                 layer.fill(Path(roundedRect: CGRect(x: -12, y: -26, width: 8, height: 6), cornerRadius: 1), with: .color(Color(hex: 0xFFFFFF, opacity: 0.85)))
+            }
+        }
+    }
+}
+
+// MARK: - Note field
+
+/// The lantern note's text field. It's a UITextView so the keyboard's return key reads "Done" and closes the
+/// keyboard: a lantern note is one short thought, so it never needs a new line.
+private struct NoteField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    var limit: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> NoteTextView {
+        let view = NoteTextView()
+        view.delegate = context.coordinator
+        view.backgroundColor = .clear
+        view.textColor = UIColor(Palette.text)
+        view.tintColor = UIColor(Palette.gold)
+        view.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(name: "Prompt-Regular", size: 16) ?? .systemFont(ofSize: 16))
+        view.adjustsFontForContentSizeCategory = true
+        view.returnKeyType = .done
+        view.enablesReturnKeyAutomatically = false
+        view.keyboardAppearance = .dark
+        view.accessibilityLabel = "Your thought"
+        view.accessibilityHint = "Press Done on the keyboard when you’ve finished."
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.text = text
+        return view
+    }
+
+    func updateUIView(_ view: NoteTextView, context: Context) {
+        context.coordinator.parent = self
+        if view.text != text && view.markedTextRange == nil { view.text = text }
+        view.wantsFocus = isFocused
+        DispatchQueue.main.async {
+            if isFocused {
+                if !view.isFirstResponder && view.window != nil { view.becomeFirstResponder() }
+            } else if view.isFirstResponder {
+                view.resignFirstResponder()
+            }
+        }
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: NoteField
+        init(_ parent: NoteField) { self.parent = parent }
+
+        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
+            // The return key is "Done": finish the note instead of starting a new line.
+            if replacement == "\n" {
+                textView.resignFirstResponder()
+                return false
+            }
+            return true
+        }
+
+        func textViewDidChange(_ textView: UITextView) {
+            // Leave text alone while a Korean, Japanese or Chinese keyboard is still composing a character.
+            guard textView.markedTextRange == nil else { return }
+            var value = textView.text.replacingOccurrences(of: "\n", with: " ")
+            if value.count > parent.limit { value = String(value.prefix(parent.limit)) }
+            if value != textView.text { textView.text = value }
+            if parent.text != value { parent.text = value }
+        }
+
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            DispatchQueue.main.async { if !self.parent.isFocused { self.parent.isFocused = true } }
+        }
+
+        func textViewDidEndEditing(_ textView: UITextView) {
+            textViewDidChange(textView)
+            DispatchQueue.main.async { if self.parent.isFocused { self.parent.isFocused = false } }
+        }
+    }
+}
+
+/// Picks up the keyboard as soon as it's on screen, if the note was asked to be focused before then.
+private final class NoteTextView: UITextView {
+    var wantsFocus = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if wantsFocus && window != nil && !isFirstResponder {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.wantsFocus, self.window != nil, !self.isFirstResponder else { return }
+                self.becomeFirstResponder()
             }
         }
     }

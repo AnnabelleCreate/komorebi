@@ -109,6 +109,7 @@ function LanternScene(canvas) {
 
 ACTIVITY_SCREENS.lantern = () => {
   const LIMIT = 160;
+  let fitOff = null;
   let step = "begin", thought = "", holding = false, holdStart = 0, holdRAF = 0, holdProgress = 0, scene = null, timers = [];
   const breath = BreathDetector();
   const settings = () => Store.state.settings;
@@ -125,10 +126,10 @@ ACTIVITY_SCREENS.lantern = () => {
       if (step === "begin") body = `${sceneBox}<div class="col g8 px16" style="padding-top:16px"><h1 class="ttl f24">A little less to carry.</h1><p class="bd f16 c2 lh">Put a thought into a paper lantern. Let the river carry it for a while.</p>
           <div class="md f14 cg" style="letter-spacing:.086em;padding-top:18px">ABOUT THIS RITUAL</div><p class="bd f14 c2 lh">Inspired by tōrō nagashi, Japan’s lantern-floating custom of remembrance. This is a quiet, personal moment of letting go.</p></div>
           <span class="grow"></span><div class="px16" style="padding-bottom:calc(var(--sb) + 24px)"><button class="btn primary full" data-act="begin">Begin</button></div>`;
-      else if (step === "write") body = `${sceneBox}<div class="col g8 px16" style="padding-top:16px"><h1 class="ttl f24">What’s on your mind?</h1><p class="bd f14 c2">A worry, a thought, or a positive moment. How are you feeling today?</p>
-          <div class="col g8 p16" style="margin-top:8px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline2)"><label class="md f14 cg" style="letter-spacing:.07em" for="lta">YOUR THOUGHT</label><textarea class="ta" id="lta" maxlength="${LIMIT}" placeholder="A worry, a thank-you, something unfinished…" aria-label="Your thought">${esc(thought)}</textarea></div>
-          <div class="row between bd f14 c3"><span>Not saved anywhere</span><span id="lcount" aria-label="${LIMIT - thought.length} characters left">${thought.length}/${LIMIT}</span></div></div>
-          <span class="grow"></span><div class="col g4 px16" style="padding-bottom:calc(var(--sb) + 16px);align-items:center"><button class="btn primary full" data-act="fold" id="lfold"${thought.trim() ? "" : " disabled"}>Fold into a lantern</button><button class="btn ghost" data-act="fold">Release without words</button><p class="bd f14 c3 center">Your words disappear when you release them or leave this ritual.</p></div>`;
+      else if (step === "write") body = `<div class="lscroll" id="lscroll">${sceneBox}<div class="col g8 px16" style="padding:16px 16px 8px"><h1 class="ttl f24">What’s on your mind?</h1><p class="bd f14 c2">A worry, a thought, or a positive moment. How are you feeling today?</p>
+          <div class="col g8 p16" style="margin-top:8px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline2)"><div class="row between"><label class="md f14 cg" style="letter-spacing:.07em" for="lta">YOUR THOUGHT</label><button class="btn ghost md f14 ldone" data-act="donewrite" aria-label="Done writing">Done</button></div><textarea class="ta" id="lta" maxlength="${LIMIT}" enterkeyhint="done" placeholder="A worry, a thank-you, something unfinished…" aria-label="Your thought" aria-describedby="lhint">${esc(thought)}</textarea><span class="sr" id="lhint">Press Done on the keyboard when you’ve finished.</span></div>
+          <div class="row between bd f14 c3" id="lend"><span>Not saved anywhere</span><span id="lcount" aria-label="${LIMIT - thought.length} characters left">${thought.length}/${LIMIT}</span></div></div></div>
+          <div class="col g4 px16 lfoot" style="align-items:center"><button class="btn primary full" data-act="fold" id="lfold"${thought.trim() ? "" : " disabled"}>Fold into a lantern</button><button class="btn ghost" data-act="fold">Release without words</button><p class="bd f14 c3 center lnote-hint">Your words disappear when you release them or leave this ritual.</p></div>`;
       else if (step === "folding") body = `${sceneBox}<p class="bd f16 c2 center" style="padding-top:24px" id="lfoldtx" aria-live="polite">Folding it into the lantern…</p><div class="note" id="lnote"><i></i><i></i><i></i><i></i></div>`;
       else if (step === "release") body = `<div class="col g6 center" style="padding:18px 24px"><h1 class="ttl f24">Blow softly. Let it go.</h1><p class="bd f14 c2" id="linst">${esc(releaseInstruction())}</p></div>${sceneBox}
           ${settings().haptics ? `<div style="align-self:center;margin-top:16px;padding:6px 12px;border-radius:999px;background:var(--surface);color:var(--bg)" class="row g6 bd f14">${icon("iphone.radiowaves.left.and.right", 16)}Gentle haptics on</div>` : ""}
@@ -149,11 +150,47 @@ ACTIVITY_SCREENS.lantern = () => {
       scene.showLantern = step !== "rest";
       scene.glow = glow();
       const ta = el.querySelector("#lta");
+      if (fitOff) { fitOff(); fitOff = null; }
       if (ta) {
-        setTimeout(() => ta.focus(), 350);
-        ta.addEventListener("input", () => { thought = ta.value.slice(0, LIMIT); el.querySelector("#lcount").textContent = `${thought.length}/${LIMIT}`; el.querySelector("#lfold").disabled = !thought.trim(); });
-        ta.addEventListener("focus", () => { box.style.height = "150px"; });
-        ta.addEventListener("blur", () => { box.style.height = panelH(el.clientHeight) + "px"; });
+        const inner = el.querySelector(".lantern");
+        setTimeout(() => { if (ta.isConnected) ta.focus({ preventScroll: true }); }, 350);
+        ta.addEventListener("input", () => {
+          // A lantern note is one short thought, so new lines (from pasting) become spaces.
+          if (/\n/.test(ta.value) && !ta.isComposing) ta.value = ta.value.replace(/\n+/g, " ");
+          thought = ta.value.slice(0, LIMIT);
+          el.querySelector("#lcount").textContent = `${thought.length}/${LIMIT}`;
+          el.querySelector("#lcount").setAttribute("aria-label", `${LIMIT - thought.length} characters left`);
+          el.querySelector("#lfold").disabled = !thought.trim();
+        });
+        // The keyboard's return key reads "Done" and closes the keyboard instead of starting a new line.
+        // Korean, Japanese and Chinese keyboards use Enter to finish a character, so that's left alone.
+        ta.addEventListener("keydown", e => {
+          if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ta.blur(); }
+        });
+        // Keep the buttons just above the keyboard: iOS lays the keyboard over the page without resizing it.
+        const vv = window.visualViewport;
+        const fit = () => {
+          if (!inner.isConnected) return;
+          const covered = vv ? window.innerHeight - vv.height : 0;
+          if (vv && document.activeElement === ta && covered > 80) inner.style.height = Math.round(vv.height + vv.offsetTop) + "px";
+          else inner.style.height = "";
+        };
+        if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fitOff = () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }; }
+        ta.addEventListener("focus", () => {
+          box.style.height = "150px"; inner.classList.add("kb"); fit();
+          for (let n = inner.parentElement; n; n = n.parentElement) if (n.scrollTop && n !== document.scrollingElement) n.scrollTop = 0;
+          setTimeout(() => { fit(); scrollNoteIntoView(); }, 350);
+        });
+        // Scroll only the note's own area, never the app frame behind it.
+        const scrollNoteIntoView = () => {
+          const sv = el.querySelector("#lscroll"), end = el.querySelector("#lend");
+          if (!sv || !end) return;
+          const over = end.getBoundingClientRect().bottom - sv.getBoundingClientRect().bottom + 8;
+          if (over > 0) sv.scrollTo({ top: sv.scrollTop + over, behavior: reduceMotion() ? "auto" : "smooth" });
+        };
+        ta.addEventListener("blur", () => { box.style.height = panelH(el.clientHeight) + "px"; inner.classList.remove("kb"); fit(); });
+        // Tapping the river closes the keyboard too.
+        box.addEventListener("click", () => ta.blur());
       }
       if (step === "release") {
         box.style.cursor = "pointer"; box.setAttribute("role", "button");
@@ -164,11 +201,12 @@ ACTIVITY_SCREENS.lantern = () => {
         box.addEventListener("pointerup", up); box.addEventListener("pointerleave", up); box.addEventListener("pointercancel", up);
       }
     },
-    unmount() { breath.stop(); thought = ""; timers.forEach(clearTimeout); cancelAnimationFrame(holdRAF); scene && scene.stop(); Sound.stopLoop("river", 1.2); Sound.setLoop("wind", 0, 1); },
+    unmount() { if (fitOff) { fitOff(); fitOff = null; } breath.stop(); thought = ""; timers.forEach(clearTimeout); cancelAnimationFrame(holdRAF); scene && scene.stop(); Sound.stopLoop("river", 1.2); Sound.setLoop("wind", 0, 1); },
     actions: {
       back() { if (step === "write") go("begin"); else Router.close(); },
       begin() { go("write"); Sound.play("tap", 0.6); },
       fold() { startFold(); },
+      donewrite() { const ta = sc.el.querySelector("#lta"); ta && ta.blur(); },
       release() { release(); },
       rest() { go("rest"); },
       close() { Router.close(); },
