@@ -670,11 +670,28 @@ private struct NoteField: UIViewRepresentable {
 }
 
 /// Picks up the keyboard as soon as it's on screen, if the note was asked to be focused before then.
+/// While the keyboard is up, a tap anywhere outside the note closes it. Buttons still work as usual,
+/// and taps on the keyboard or the copy/paste menu don't count, since those live in their own windows.
 private final class NoteTextView: UITextView {
     var wantsFocus = false
+    /// Kept separate from the text view, so UIKit's own scrolling and text gestures are untouched.
+    private lazy var outsideTapRules = OutsideTapRules(note: self)
+    private lazy var outsideTap: UITapGestureRecognizer = {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tappedOutside))
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesBegan = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = outsideTapRules
+        return tap
+    }()
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window == nil {
+            outsideTap.view?.removeGestureRecognizer(outsideTap)
+        } else if isFirstResponder {
+            watchOutsideTaps(true)
+        }
         if wantsFocus && window != nil && !isFirstResponder {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.wantsFocus, self.window != nil, !self.isFirstResponder else { return }
@@ -682,4 +699,49 @@ private final class NoteTextView: UITextView {
             }
         }
     }
+
+    @discardableResult
+    override func becomeFirstResponder() -> Bool {
+        let became = super.becomeFirstResponder()
+        if became { watchOutsideTaps(true) }
+        return became
+    }
+
+    @discardableResult
+    override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        if resigned { watchOutsideTaps(false) }
+        return resigned
+    }
+
+    private func watchOutsideTaps(_ on: Bool) {
+        if on {
+            guard let window, outsideTap.view !== window else { return }
+            outsideTap.view?.removeGestureRecognizer(outsideTap)
+            window.addGestureRecognizer(outsideTap)
+        } else {
+            outsideTap.view?.removeGestureRecognizer(outsideTap)
+        }
+    }
+
+    @objc private func tappedOutside() {
+        if isFirstResponder { _ = resignFirstResponder() }
+    }
+
+}
+
+/// Which taps count as "outside the note".
+private final class OutsideTapRules: NSObject, UIGestureRecognizerDelegate {
+    weak var note: UIView?
+    init(note: UIView) { self.note = note }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Taps inside the note (including its selection handles) keep the keyboard up.
+        guard let note, let touched = touch.view else { return true }
+        return !touched.isDescendant(of: note)
+    }
+
+    // Never get in the way of buttons, scrolling or anything else on screen.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

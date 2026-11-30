@@ -189,8 +189,11 @@ ACTIVITY_SCREENS.lantern = () => {
           if (over > 0) sv.scrollTo({ top: sv.scrollTop + over, behavior: reduceMotion() ? "auto" : "smooth" });
         };
         ta.addEventListener("blur", () => { box.style.height = panelH(el.clientHeight) + "px"; inner.classList.remove("kb"); fit(); });
-        // Tapping the river closes the keyboard too.
-        box.addEventListener("click", () => ta.blur());
+        // Tapping anywhere outside the note closes the keyboard. Buttons still do their own thing.
+        inner.addEventListener("click", e => { if (document.activeElement === ta && !ta.contains(e.target)) ta.blur(); });
+        // Pressing a button while typing must not shift the layout before the tap lands, so the button keeps focus
+        // in the note until its own action runs (Fold and Done close the keyboard themselves).
+        inner.addEventListener("mousedown", e => { if (document.activeElement === ta && e.target.closest("button")) e.preventDefault(); });
       }
       if (step === "release") {
         box.style.cursor = "pointer"; box.setAttribute("role", "button");
