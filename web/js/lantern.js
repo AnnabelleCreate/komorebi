@@ -22,14 +22,20 @@ function BreathDetector() {
       let sum = 0; for (const v of buf) sum += v * v;
       const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
       samples++;
-      if (samples < 10) { floor = Math.max(floor, db); return; }
-      const above = db - Math.max(floor, -55), blowing = above > 16 && db > -32;
-      B.level = clamp(above / 30, 0, 1);
+      // Learn the room's quiet level for the first half second (an average, so one click doesn't raise it).
+      if (samples < 10) { floor = samples === 1 ? db : floor + (db - floor) / samples; return; }
+      // Sensitive on purpose: a soft breath or ordinary talking moves the lantern. The quiet level is kept between
+      // -62 and -46 dB so a noisy room doesn't demand a shout, and slowly follows the room while no one is blowing.
+      const base = clamp(floor, -62, -46), above = db - base;
+      const blowing = (above > 10 && db > -50) || db > -38;
+      if (!blowing) floor += (db - floor) * 0.02;
+      B.level = clamp(above / 20, 0, 1);
       if (blowing) {
-        const before = B.progress; B.progress = Math.min(1, B.progress + 0.05 * 0.45);
+        // About 1 to 2 seconds of breath or speech releases it; stronger breath goes faster.
+        const before = B.progress; B.progress = Math.min(1, B.progress + 0.025 + 0.035 * B.level);
         if (Math.floor(B.progress * 20) !== Math.floor(before * 20)) Haptics.grain(0.3);
         if (B.progress >= 1) { const done = B.onComplete; B.stop(); done && done(); return; }
-      } else B.progress = Math.max(0, B.progress - 0.004);
+      } else B.progress = Math.max(0, B.progress - 0.002);
       B.onChange && B.onChange();
     }, 50);
   };
@@ -45,8 +51,9 @@ function BreathDetector() {
 
 /* The night river with a paper lantern (LanternScene). */
 function LanternScene(canvas) {
-  const S = { driftStart: null, showLantern: true, glow: 0.25, noteInside: false };
-  let raf = 0;
+  // nudge (0…1): how far the breath has pushed it so far; push (0…1): how hard someone is blowing right now.
+  const S = { driftStart: null, showLantern: true, glow: 0.25, noteInside: false, nudge: 0, push: 0 };
+  let raf = 0, nudge = 0, push = 0;
   const riverCenter = (fy, w) => { const d = (fy - 0.42) / 0.58; return w * (0.46 + 0.14 * d * Math.sin(d * 7.5 + 0.4)); };
   const riverHalf = (fy, w) => { const d = Math.max(0, (fy - 0.42) / 0.58); return w * (0.004 + 0.2 * Math.pow(d, 1.3)); };
   function drawLantern(ctx, x, y, s) {
@@ -95,14 +102,22 @@ function LanternScene(canvas) {
     if (S.showLantern) {
       let p = 0;
       if (S.driftStart) { p = Math.min(1, (performance.now() - S.driftStart) / (reduce ? 4000 : 10000)); p = 1 - Math.pow(1 - p, 1.4); }
-      const fy = 0.78 - (0.78 - 0.42) * p, y = h * fy, x = riverCenter(fy, w) + (reduce ? 0 : Math.sin(t * 0.9) * 2);
-      const scale = (h / 320) * (1 - 0.9 * p), bob = reduce ? 0 : Math.sin(t * 1.3) * 1.5 * (1 - p);
+      // While breathing out, the lantern edges up the river (up to a fifth of the way) and rocks with the breath.
+      // Once it is released it carries on from wherever the breath had taken it.
+      if (!S.driftStart) nudge += (S.nudge - nudge) * 0.12;
+      push += (S.push - push) * 0.25;
+      const n0 = 0.2 * nudge; p = n0 + (1 - n0) * p;
+      const sway = reduce ? 0 : Math.sin(t * 6) * 5 * push;
+      const fy = 0.78 - (0.78 - 0.42) * p, y = h * fy, x = riverCenter(fy, w) + (reduce ? 0 : Math.sin(t * 0.9) * 2) + sway;
+      const scale = (h / 320) * (1 - 0.9 * p), bob = reduce ? 0 : Math.sin(t * 1.3) * 1.5 * (1 - p) - 3 * push;
       ctx.save(); ctx.beginPath(); ctx.rect(0, horizon, w, h - horizon); ctx.clip(); drawLantern(ctx, x, y + bob, scale); ctx.restore();
     }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
   S.stop = () => cancelAnimationFrame(raf);
+  S.nudgeNow = () => nudge;
+  S.setNudge = v => { nudge = v; };
   S.lanternPoint = () => { const w = canvas.clientWidth, h = canvas.clientHeight; return { x: riverCenter(0.78, w), y: h * 0.78 - 14 * h / 320 }; };
   return S;
 }
@@ -146,7 +161,7 @@ ACTIVITY_SCREENS.lantern = () => {
       const H = el.clientHeight || 800;
       box.style.height = panelH(H) + "px";
       const prev = scene; scene = LanternScene(cv);
-      if (prev) { scene.driftStart = prev.driftStart; scene.noteInside = prev.noteInside; prev.stop(); }
+      if (prev) { scene.driftStart = prev.driftStart; scene.noteInside = prev.noteInside; scene.nudge = prev.nudge; scene.setNudge(prev.nudgeNow()); prev.stop(); }
       scene.showLantern = step !== "rest";
       scene.glow = glow();
       const ta = el.querySelector("#lta");
@@ -213,7 +228,7 @@ ACTIVITY_SCREENS.lantern = () => {
       release() { release(); },
       rest() { go("rest"); },
       close() { Router.close(); },
-      again() { holdProgress = 0; scene.driftStart = null; scene.noteInside = false; go("write"); },
+      again() { holdProgress = 0; scene.driftStart = null; scene.nudge = 0; scene.setNudge(0); scene.push = 0; scene.noteInside = false; go("write"); },
     },
   };
   function releaseInstruction() {
@@ -228,7 +243,7 @@ ACTIVITY_SCREENS.lantern = () => {
     inner.style.transition = "opacity .3s"; inner.style.opacity = 0;
     setTimeout(() => { renderScreen(sc); const n = el.querySelector(".lantern"); n.style.opacity = 0; requestAnimationFrame(() => { n.style.transition = "opacity .45s"; n.style.opacity = 1; }); if (next === "release") startListening(); }, reduceMotion() ? 120 : 280);
   }
-  function setBar(p) { const b = sc.el.querySelector("#hbar"); if (!b) return; b.style.opacity = p > 0.01 ? 1 : 0; b.firstChild.style.width = p * 100 + "%"; scene.glow = glow(); }
+  function setBar(p) { if (scene) scene.nudge = step === "release" ? p : 0; const b = sc.el.querySelector("#hbar"); if (!b) return; b.style.opacity = p > 0.01 ? 1 : 0; b.firstChild.style.width = p * 100 + "%"; scene.glow = glow(); }
   function holdLoop() {
     cancelAnimationFrame(holdRAF);
     const f = () => {
@@ -276,7 +291,7 @@ ACTIVITY_SCREENS.lantern = () => {
     holdProgress = 0;
     if (settings().tapInsteadOfHold) return;
     breath.onComplete = () => release();
-    breath.onChange = () => { if (step !== "release" || !sc.el) return; const i = sc.el.querySelector("#linst"); if (i) i.textContent = releaseInstruction(); setBar(Math.max(holdProgress, breath.progress)); };
+    breath.onChange = () => { if (scene) scene.push = step === "release" ? breath.level : 0; if (step !== "release" || !sc.el) return; const i = sc.el.querySelector("#linst"); if (i) i.textContent = releaseInstruction(); setBar(Math.max(holdProgress, breath.progress)); };
     breath.start();
   }
   function release() {
@@ -284,6 +299,7 @@ ACTIVITY_SCREENS.lantern = () => {
     breath.stop(); thought = "";
     Haptics.success(); Sound.play("chime", 0.6); Sound.setLoop("wind", 0, 1);
     holding = false; cancelAnimationFrame(holdRAF);
+    scene.push = 0;
     scene.driftStart = performance.now();
     go("drifting");
     later(() => { if (step === "drifting") go("rest"); }, reduceMotion() ? 5000 : 11000);

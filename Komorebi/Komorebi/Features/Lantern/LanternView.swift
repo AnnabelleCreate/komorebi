@@ -16,6 +16,8 @@ struct LanternView: View {
     @State private var holdProgress: Double = 0
     @State private var holding = false
     @State private var driftStart: Date?
+    /// How far the breath had pushed the lantern when it was released, so the drift continues from there.
+    @State private var releasedFrom: Double = 0
     /// 0 = note sits in its card, 1 = folded and tucked inside the lantern.
     @State private var fold: Double = 0
     @State private var noteInLantern = false
@@ -76,7 +78,9 @@ struct LanternView: View {
 
     private func scene(_ height: CGFloat, showLantern: Bool = true) -> some View {
         LanternScene(driftStart: driftStart, reduce: reduce, showLantern: showLantern, glow: glow,
-                     holding: holding, noteInside: noteInLantern || step == .release || step == .drifting)
+                     holding: holding, noteInside: noteInLantern || step == .release || step == .drifting,
+                     nudge: step == .release ? max(breath.progress, holdProgress) : step == .drifting ? releasedFrom : 0,
+                     push: step == .release ? breath.level : 0)
             .frame(height: height)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(.horizontal, 16)
@@ -395,6 +399,7 @@ struct LanternView: View {
 
     private func release() {
         guard step == .release else { return }
+        releasedFrom = max(breath.progress, holdProgress)
         breath.stop()
         thought = ""
         Haptics.shared.success()
@@ -446,6 +451,10 @@ struct LanternScene: View {
     var glow: Double
     var holding: Bool = false
     var noteInside: Bool = false
+    /// 0…1: how far the breath has pushed the lantern so far (it edges up to a fifth of the way up the river).
+    var nudge: Double = 0
+    /// 0…1: how hard someone is blowing right now (the lantern rocks with it).
+    var push: Double = 0
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce && driftStart == nil)) { timeline in
@@ -507,12 +516,16 @@ struct LanternScene: View {
                         progress = min(1, timeline.date.timeIntervalSince(start) / (reduce ? 4 : 10))
                         progress = 1 - pow(1 - progress, 1.4)
                     }
-                    // Travels from near the bottom up the river to the horizon.
+                    // Once released it carries on from wherever the breath had taken it.
+                    let n0 = 0.2 * nudge
+                    progress = n0 + (1 - n0) * progress
+                    // Travels from near the bottom up the river to the horizon, rocking while someone blows.
+                    let sway = reduce ? 0 : sin(t * 6) * 5 * push
                     let fy = 0.78 - (0.78 - 0.42) * progress
                     let y = h * fy
-                    let x = riverCenter(fy, w: w) + (reduce ? 0 : sin(t * 0.9) * 2)
+                    let x = riverCenter(fy, w: w) + (reduce ? 0 : sin(t * 0.9) * 2) + sway
                     let scale = (h / 320) * (1 - 0.9 * progress)
-                    let bob = reduce ? 0 : sin(t * 1.3) * 1.5 * (1 - progress)
+                    let bob = reduce ? 0 : sin(t * 1.3) * 1.5 * (1 - progress) - 3 * push
                     ctx.drawLayer { layer in
                         // Anything past the horizon is hidden: the lantern slips behind the far bank.
                         layer.clip(to: Path(CGRect(x: 0, y: horizon, width: w, height: h - horizon)))

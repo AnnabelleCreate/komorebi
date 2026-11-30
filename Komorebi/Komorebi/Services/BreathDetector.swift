@@ -70,21 +70,26 @@ final class BreathDetector {
         recorder.updateMeters()
         let db = recorder.averagePower(forChannel: 0)
         samples += 1
-        // Learn the room's quiet level for the first half second.
-        if samples < 10 { floorDB = max(floorDB, db); return }
-        let above = db - max(floorDB, -55)
-        let blowing = above > 16 && db > -32
-        level = max(0, min(1, Double(above) / 30))
+        // Learn the room's quiet level for the first half second (an average, so one click doesn't raise it).
+        if samples < 10 { floorDB = samples == 1 ? db : floorDB + (db - floorDB) / Float(samples); return }
+        // Sensitive on purpose: a soft breath or ordinary talking moves the lantern. The quiet level is kept between
+        // -62 and -46 dB so a noisy room doesn't demand a shout, and slowly follows the room while no one is blowing.
+        let above = db - min(max(floorDB, -62), -46)
+        let blowing = (above > 10 && db > -50) || db > -38
+        if !blowing { floorDB += (db - floorDB) * 0.02 }
+        level = max(0, min(1, Double(above) / 20))
         if blowing {
-            progress = min(1, progress + 0.05 * 0.45)
-            if Int(progress * 20) != Int((progress - 0.0225) * 20) { Haptics.shared.grain(0.3) }
+            // About 1 to 2 seconds of breath or speech releases it; stronger breath goes faster.
+            let before = progress
+            progress = min(1, progress + 0.025 + 0.035 * level)
+            if Int(progress * 20) != Int(before * 20) { Haptics.shared.grain(0.3) }
             if progress >= 1 {
                 let done = onComplete
                 stop()
                 done?()
             }
         } else {
-            progress = max(0, progress - 0.004)
+            progress = max(0, progress - 0.002)
         }
     }
 
