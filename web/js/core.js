@@ -150,27 +150,34 @@ function sentences(text) {
   out = out.filter(Boolean);
   return out.length ? out : [text];
 }
+/* "I", "II", "12", "IV." and the like. */
+const isSectionNumber = t => /^[0-9IVXLCivxlc.]+$/.test(t.trim());
 class StoryText {
   constructor(story) {
     const units = [], paragraphs = [];
-    const add = (texts, kind, label) => {
+    // Index of each unit's first word, counted the way tools/align-narration.py counts them (whitespace words in
+    // reading order, headings included), so the narration timings still line up when a heading isn't shown.
+    const wordStarts = []; let wordCount = 0;
+    const words = t => t.split(/\s+/).filter(Boolean).length;
+    const add = (texts, kind) => {
       const start = units.length;
-      for (const t of texts) if (t && t.trim()) units.push({ text: t, paragraph: paragraphs.length });
-      if (units.length > start) paragraphs.push({ kind, start, end: units.length, label: label || null });
+      for (const t of texts) if (t && t.trim()) { units.push({ text: t, paragraph: paragraphs.length }); wordStarts.push(wordCount); wordCount += words(t); }
+      if (units.length > start) paragraphs.push({ kind, start, end: units.length });
     };
     for (const b of story.blocks) {
-      if (b.type === "heading") add([b.text || ""], "heading");
+      // Section numbers ("I", "II") aren't shown above the text; real headings are.
+      if (b.type === "heading") { if (isSectionNumber(b.text || "")) wordCount += words(b.text || ""); else add([b.text || ""], "heading"); }
       else if (b.type === "paragraph") add(sentences(b.text || ""), "prose");
-      else if (b.type === "poem") (b.stanzas || []).forEach((st, i) => add(st, "stanza", i === 0 ? b.text : null));
+      // The poem's number (b.text) isn't shown; the stanzas follow one another.
+      else if (b.type === "poem") (b.stanzas || []).forEach(st => add(st, "stanza"));
     }
     this.units = units; this.paragraphs = paragraphs;
     let total = 0; this.charStarts = units.map(u => { const s = total; total += Math.max(1, u.text.length); return s; });
     this.totalChars = Math.max(1, total);
     // Each unit starts at its first word; words are counted the same way tools/align-narration.py counts them.
-    const words = Library.timings[story.id];
-    if (words && words.length) {
-      let w = 0;
-      this.unitStarts = units.map(u => { const t = words[Math.min(w, words.length - 1)] / 100; w += u.text.split(/\s+/).filter(Boolean).length; return t; });
+    const times = Library.timings[story.id];
+    if (times && times.length) {
+      this.unitStarts = wordStarts.map(w => times[Math.min(w, times.length - 1)] / 100);
     } else this.unitStarts = null;
   }
   span(duration) { const start = Math.min(18, duration * 0.1); return { start, length: Math.max(1, duration - start - Math.min(10, duration * 0.05)) }; }

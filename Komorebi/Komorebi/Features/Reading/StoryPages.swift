@@ -14,8 +14,6 @@ struct StoryText {
     struct Paragraph {
         var kind: ParagraphKind
         var units: Range<Int>
-        /// Poem number shown above the first stanza of a poem.
-        var label: String?
     }
 
     let units: [Unit]
@@ -29,23 +27,31 @@ struct StoryText {
     init(story: Story) {
         var units: [Unit] = []
         var paragraphs: [Paragraph] = []
-        func add(_ texts: [String], kind: ParagraphKind, label: String? = nil) {
+        // Index of each unit's first word, counted the way tools/align-narration.py counts them (whitespace words in
+        // reading order, headings included), so the narration timings still line up when a heading isn't shown.
+        var wordStarts: [Int] = []
+        var wordCount = 0
+        func words(_ t: String) -> Int { t.split(whereSeparator: { $0.isWhitespace }).count }
+        func add(_ texts: [String], kind: ParagraphKind) {
             let start = units.count
             for t in texts where !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 units.append(Unit(text: t, paragraph: paragraphs.count))
+                wordStarts.append(wordCount)
+                wordCount += words(t)
             }
-            if units.count > start { paragraphs.append(Paragraph(kind: kind, units: start..<units.count, label: label)) }
+            if units.count > start { paragraphs.append(Paragraph(kind: kind, units: start..<units.count)) }
         }
         for block in story.blocks {
             switch block.type {
             case .heading:
-                add([block.text ?? ""], kind: .heading)
+                // Section numbers ("I", "II") aren't shown above the text; real headings are.
+                let t = block.text ?? ""
+                if StoryText.isSectionNumber(t) { wordCount += words(t) } else { add([t], kind: .heading) }
             case .paragraph:
                 add(StoryText.sentences(block.text ?? ""), kind: .prose)
             case .poem:
-                for (i, stanza) in (block.stanzas ?? []).enumerated() {
-                    add(stanza, kind: .stanza, label: i == 0 ? block.text : nil)
-                }
+                // The poem's number (block.text) isn't shown; the stanzas follow one another.
+                for stanza in block.stanzas ?? [] { add(stanza, kind: .stanza) }
             }
         }
         self.units = units
@@ -57,17 +63,17 @@ struct StoryText {
         totalChars = max(1, total)
 
         // Each unit starts at its first word; words are counted the same way tools/align-narration.py counts them.
-        if let words = StoryTimings.shared.wordTimes(for: story.id) {
-            var wordIndex = 0
-            var times: [Double] = []
-            for u in units {
-                times.append(words[min(wordIndex, words.count - 1)])
-                wordIndex += u.text.split(whereSeparator: { $0.isWhitespace }).count
-            }
-            unitStarts = times
+        if let times = StoryTimings.shared.wordTimes(for: story.id) {
+            unitStarts = wordStarts.map { times[min($0, times.count - 1)] }
         } else {
             unitStarts = nil
         }
+    }
+
+    /// "I", "II", "12", "IV." and the like.
+    static func isSectionNumber(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !t.isEmpty && t.allSatisfy { "0123456789IVXLCivxlc.".contains($0) }
     }
 
     static func sentences(_ text: String) -> [String] {
@@ -196,8 +202,7 @@ enum StoryPaginator {
 
         func height(_ slice: StoryPage.Slice) -> CGFloat {
             let p = story.paragraphs[slice.paragraph]
-            var string = text(for: slice, in: story)
-            if p.label != nil && slice.units.lowerBound == p.units.lowerBound { string = (p.label ?? "") + "\n" + string }
+            let string = text(for: slice, in: story)
             let font = p.kind == .heading ? headingFont : bodyFont
             let rect = (string as NSString).boundingRect(
                 with: CGSize(width: pageSize.width, height: .greatestFiniteMagnitude),

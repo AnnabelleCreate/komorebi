@@ -158,10 +158,6 @@ struct ReaderView: View {
             let paragraph = text.paragraphs[slice.paragraph]
             let active = activeUnit
             VStack(alignment: .leading, spacing: 4) {
-                if let label = paragraph.label, slice.units.lowerBound == paragraph.units.lowerBound {
-                    Text(label).font(KFont.heading(CGFloat(comfort.pointSize))).foregroundStyle(Palette.gold)
-                        .accessibilityLabel("Song \(label)")
-                }
                 if paragraph.kind == .heading {
                     Text(text.units[slice.units.lowerBound].text)
                         .font(KFont.heading(CGFloat(comfort.pointSize) + 2))

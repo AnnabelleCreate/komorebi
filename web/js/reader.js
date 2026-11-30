@@ -7,8 +7,7 @@ function paragraphHTML(text, slice, active) {
   const units = [];
   for (let i = slice.start; i < slice.end; i++) units.push(`<span class="u${i === active ? " on" : ""}" data-u="${i}">${esc(text.units[i].text)}</span>`);
   if (p.kind === "heading") return `<div class="ttl cg" data-first="${slice.start}" style="font-size:calc(var(--rs) + 2px);line-height:1.3" role="heading" aria-level="2">${esc(text.units[slice.start].text)}</div>`;
-  const label = p.label && slice.start === p.start ? `<div class="ttl cg" data-first="${slice.start}" style="font-size:var(--rs);margin-bottom:4px">${esc(p.label)}</div>` : "";
-  return `${label}<div class="ptext" style="font:400 var(--rs)/1.62 var(--rf)">${units.join(p.kind === "stanza" ? "<br>" : " ")}</div>`;
+  return `<div class="ptext" style="font:400 var(--rs)/1.62 var(--rf)">${units.join(p.kind === "stanza" ? "<br>" : " ")}</div>`;
 }
 function paginate(text, size, serif, width, height, measure) {
   measure.style.width = width + "px";
