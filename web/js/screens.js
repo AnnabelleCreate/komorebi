@@ -399,8 +399,7 @@ function ConfirmedScreen(id) {
     render() {
       const o = Store.state.orders.find(x => x.id === id);
       return `<div class="sc"><div class="col g16 p16 center" style="align-items:center">
-        <span class="cg" style="padding-top:30px">${icon("checkmark.circle", 48)}</span>
-        <h1 class="ttl f28">It’s on its way soon.</h1>
+        <h1 class="ttl f28" style="padding-top:24px">It’s on its way soon.</h1>
         ${o ? `<p class="bd f16 c2 lh">${o.plan === "monthly" ? `Order ${o.number}. ${dollars(o.totalCents)} paid today (test mode). We’ll remind you 3 days before the next box.` : `Order ${o.number}. ${dollars(o.totalCents)} paid (test mode). Nothing else will be charged.`}</p><div class="w100" style="text-align:left">${orderCardHTML(o, false)}</div>` : ""}
         <button class="btn primary full" data-act="kits">Back to kits</button><button class="btn ghost" data-act="orders">View orders</button>
       </div></div>`;

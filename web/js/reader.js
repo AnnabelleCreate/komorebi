@@ -283,7 +283,7 @@ ACTIVITY_SCREENS.listen = route => {
       return `<div class="col" style="height:100%;background:var(--bg);position:relative" id="lRoot">
         <div style="width:40px;height:5px;border-radius:3px;background:var(--outline2);margin:calc(var(--st) + 2px) auto 0" aria-hidden="true"></div>
         <h2 class="ttl f20 center" style="padding:12px 16px 8px">Listening</h2>
-        <div class="sc" id="lScroll"><div class="col g20 px16" style="align-items:center;padding-top:8px;padding-bottom:12px">
+        <div class="sc" id="lScroll"><div class="col g20 px16" style="align-items:center;justify-content:center;min-height:100%;padding-top:12px;padding-bottom:12px">
           <img src="img/cover-${story.id}.png" alt="" draggable="false" style="height:220px;width:auto;aspect-ratio:600/870;border-radius:8px;background:var(--card)">
           <div class="col g6 center"><h1 class="ttl f28">${esc(story.title)}</h1><div class="bd f14 c2">${esc(story.author)} · LibriVox recording</div></div>
           <div id="lBody" class="w100"></div></div></div>

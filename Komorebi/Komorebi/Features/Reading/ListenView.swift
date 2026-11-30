@@ -23,37 +23,42 @@ struct ListenView: View {
             VStack(spacing: 0) {
                 Capsule().fill(Palette.outlineStrong).frame(width: 40, height: 5).padding(.top, 6).accessibilityHidden(true)
                 header
-                ScrollView {
-                    VStack(spacing: 20) {
-                        // The whole cover, title included: covers are tall, so fit rather than crop.
-                        Image(story.coverImageName)
-                            .resizable().scaledToFit()
-                            .frame(height: 220)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .accessibilityHidden(true)
-                            .padding(.top, 8)
-                        VStack(spacing: 6) {
-                            Text(story.title).font(KFont.heading(28)).foregroundStyle(Palette.text).multilineTextAlignment(.center)
-                            Text("\(story.author) · LibriVox recording").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                // The content sits in the middle of the space between the title and the note at the bottom,
+                // so the empty space is shared evenly above and below. It scrolls if it doesn't fit.
+                GeometryReader { space in
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            // The whole cover, title included: covers are tall, so fit rather than crop.
+                            Image(story.coverImageName)
+                                .resizable().scaledToFit()
+                                .frame(height: 220)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .accessibilityHidden(true)
+                            VStack(spacing: 6) {
+                                Text(story.title).font(KFont.heading(28)).foregroundStyle(Palette.text).multilineTextAlignment(.center)
+                                Text("\(story.author) · LibriVox recording").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                            }
+                            if let problem = player.problem, player.story?.id == story.id {
+                                problemCard(problem)
+                            } else if !player.isReady {
+                                Color.clear.frame(height: 220)
+                            } else {
+                                scrubber
+                                transport
+                                sleepTimer
+                            }
                         }
-                        if let problem = player.problem, player.story?.id == story.id {
-                            problemCard(problem)
-                        } else if !player.isReady {
-                            Color.clear.frame(height: 220)
-                        } else {
-                            scrubber
-                            transport
-                            sleepTimer
-                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .center)
+                        .background(GeometryReader { g in
+                            Color.clear.preference(key: ListenScrollTop.self, value: g.frame(in: .named("listenScroll")).minY)
+                        })
                     }
-                    .padding(.horizontal, 16)
-                    .background(GeometryReader { g in
-                        Color.clear.preference(key: ListenScrollTop.self, value: g.frame(in: .named("listenScroll")).minY)
-                    })
+                    .coordinateSpace(name: "listenScroll")
+                    .onPreferenceChange(ListenScrollTop.self) { atTop = $0 >= -2 }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .coordinateSpace(name: "listenScroll")
-                .onPreferenceChange(ListenScrollTop.self) { atTop = $0 >= -2 }
-                .scrollBounceBehavior(.basedOnSize)
                 Text("Audio keeps playing when your screen is off, and fades out gently.")
                     .font(KFont.body(14)).foregroundStyle(Palette.text3)
                     .multilineTextAlignment(.center)

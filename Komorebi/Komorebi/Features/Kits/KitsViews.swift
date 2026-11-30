@@ -439,8 +439,8 @@ struct ConfirmedView: View {
         let order = store.state.orders.first { $0.id == orderID }
         ScrollView {
             VStack(spacing: 16) {
-                Image(systemName: "checkmark.circle").font(.system(size: 44)).foregroundStyle(Palette.gold).padding(.top, 30)
                 Text("It’s on its way soon.").font(KFont.title(28)).foregroundStyle(Palette.text).multilineTextAlignment(.center)
+                    .padding(.top, 24)
                 if let order {
                     Text(order.plan == .monthly
                          ? "Order \(order.number). \(order.totalCents.dollars) paid today (test mode). We’ll remind you 3 days before the next box."
