@@ -21,13 +21,18 @@ function defaultState() {
     schemaVersion: 1, onboarded: false, name: "", textSize: "standard",
     settings: { gentleSounds: true, ambience: true, volume: 0.7, haptics: true, gardenLight: "night", warmScreen: 0,
       reduceMotion: "followPhone", steady: "steadiest", oneTapRaking: false, tapInsteadOfHold: false },
-    comfort: { sizeIndex: 2, serif: true, warmth: 0.35, dimSlowly: false },
+    comfort: { size: 18.5, serif: true, warmth: 0.35 },
     evening: { isOn: true, style: "notification", days: "every", customDays: [2, 3, 4, 5, 6], startMinutes: 20 * 60, endMinutes: 22 * 60 },
     favorites: ["garden", "lantern", "yuki-onna"], orders: [], savedAddress: null, progress: {}, audioPositions: {},
     lastStoryID: null, keptLines: [], goTo: "garden", widgetActivity: null, lastListenedID: null, bookmarks: {},
   };
 }
-const READ_SIZES = [15, 17, 18.5, 20, 22], READ_SIZE_NAMES = ["Small", "Medium", "Comfortable", "Large", "Largest"];
+/* Reader text size (ReadingComfort.size in Models.swift): a slider from 14 to 26 points.
+   A size saved by the old five-step picker carries over. */
+const READ_SIZE_MIN = 14, READ_SIZE_MAX = 26, READ_OLD_SIZES = [15, 17, 18.5, 20, 22];
+function readSize(c) {
+  return clamp(typeof c.size === "number" ? c.size : 18.5, READ_SIZE_MIN, READ_SIZE_MAX);
+}
 
 const Store = (() => {
   const KEY = "komorebi.web.state.v1";
@@ -45,7 +50,13 @@ const Store = (() => {
   }
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { try { state = merge(defaultState(), JSON.parse(raw)); } catch (e) { recovered = true; try { localStorage.setItem(KEY + ".damaged." + Date.now(), raw); } catch (_) {} } }
+    if (raw) { try {
+      const saved = JSON.parse(raw);
+      state = merge(defaultState(), saved);
+      // The reader's text size used to be a five-step picker (sizeIndex); keep the size that was chosen.
+      const oc = saved && saved.comfort;
+      if (oc && typeof oc.size !== "number" && typeof oc.sizeIndex === "number") state.comfort.size = READ_OLD_SIZES[oc.sizeIndex] || 18.5;
+    } catch (e) { recovered = true; try { localStorage.setItem(KEY + ".damaged." + Date.now(), raw); } catch (_) {} } }
   } catch (e) { /* storage blocked: run in memory */ }
   function saveNow() {
     clearTimeout(timer);

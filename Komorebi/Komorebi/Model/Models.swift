@@ -82,22 +82,37 @@ struct AppSettings: Codable, Equatable {
 }
 
 struct ReadingComfort: Codable, Equatable {
-    static let sizes: [Double] = [15, 17, 18.5, 20, 22]
-    static let sizeNames = ["Small", "Medium", "Comfortable", "Large", "Largest"]
-    var sizeIndex = 2
+    /// The reader's text size slider runs across this range, in points.
+    static let sizeRange: ClosedRange<Double> = 14...26
+    static let defaultSize: Double = 18.5
+    /// Sizes from the old five-step picker, so a size someone already chose carries over.
+    private static let oldSizes: [Double] = [15, 17, 18.5, 20, 22]
+
+    var size: Double = ReadingComfort.defaultSize
     var serif = true
     var warmth: Double = 0.35
-    var dimSlowly = false
 
-    var pointSize: Double { ReadingComfort.sizes[max(0, min(ReadingComfort.sizes.count - 1, sizeIndex))] }
+    var pointSize: Double { min(ReadingComfort.sizeRange.upperBound, max(ReadingComfort.sizeRange.lowerBound, size)) }
+
+    private enum CodingKeys: String, CodingKey { case size, sizeIndex, serif, warmth }
 
     init() {}
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sizeIndex = (try? c.decode(Int.self, forKey: .sizeIndex)) ?? 2
+        if let saved = try? c.decode(Double.self, forKey: .size) {
+            size = saved
+        } else if let index = try? c.decode(Int.self, forKey: .sizeIndex), ReadingComfort.oldSizes.indices.contains(index) {
+            size = ReadingComfort.oldSizes[index]
+        }
         serif = (try? c.decode(Bool.self, forKey: .serif)) ?? true
         warmth = (try? c.decode(Double.self, forKey: .warmth)) ?? 0.35
-        dimSlowly = (try? c.decode(Bool.self, forKey: .dimSlowly)) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(size, forKey: .size)
+        try c.encode(serif, forKey: .serif)
+        try c.encode(warmth, forKey: .warmth)
     }
 }
 

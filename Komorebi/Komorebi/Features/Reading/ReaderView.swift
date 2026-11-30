@@ -17,7 +17,8 @@ struct ReaderView: View {
     @State private var restored = false
     @State private var showComfort = false
     @State private var lastManualTurn = Date.distantPast
-    @State private var dimLevel: Double = 0
+    /// True when the book opened at the reader's bookmark, until they turn away from that page.
+    @State private var openedAtBookmark = false
     @State private var pageWidth: CGFloat = 0
 
     init(story: Story) {
@@ -60,26 +61,18 @@ struct ReaderView: View {
         .overlay {
             Color(hex: 0xFF9A3C).opacity(comfort.warmth * 0.3).blendMode(.multiply).ignoresSafeArea().allowsHitTesting(false)
         }
-        .overlay { Color.black.opacity(dimLevel).ignoresSafeArea().allowsHitTesting(false) }
         .statusBarHidden(true)
         .sheet(isPresented: $showComfort) {
             ComfortSheet().presentationDetents([.medium, .large]).presentationBackground(Palette.card)
         }
         .onChange(of: page) { old, new in
             if new != old { SoundEngine.shared.play(.page, volume: 0.5) }
+            if openedAtBookmark, !(pages.indices.contains(new) && store.state.bookmarks[story.id].map { pages[new].contains(unit: $0) } == true) {
+                openedAtBookmark = false
+            }
             saveProgress()
         }
         .onChange(of: activeUnit) { _, unit in follow(unit) }
-        .task(id: comfort.dimSlowly) {
-            dimLevel = 0
-            guard comfort.dimSlowly else { return }
-            let opened = Date()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
-                let minutes = Date().timeIntervalSince(opened) / 60
-                withAnimation(.easeInOut(duration: 4)) { dimLevel = min(0.45, minutes / 10 * 0.45) }
-            }
-        }
         .onDisappear { LoadingCenter.shared.end("reader-\(story.id)") }
         .onAppear {
             store.state.lastStoryID = story.id
@@ -92,9 +85,13 @@ struct ReaderView: View {
     /// If it takes more than a moment, the loading layer covers the reader.
     private func layout(_ size: CGSize, force: Bool = false) {
         guard let text else { return }
-        let key = "\(Int(size.width))x\(Int(size.height))-\(comfort.sizeIndex)-\(comfort.serif)"
+        let key = "\(Int(size.width))x\(Int(size.height))-\(comfort.pointSize)-\(comfort.serif)"
         guard force || key != layoutKey else { return }
-        let anchorUnit = pages.indices.contains(page) ? pages[page].firstUnit : nil
+        // Keep the same place when the pages are laid out again; on the bookmarked page, keep the bookmark itself.
+        let mark = store.state.bookmarks[story.id]
+        let anchorUnit: Int? = pages.indices.contains(page)
+            ? (mark.map { pages[page].contains(unit: $0) } == true ? mark : pages[page].firstUnit)
+            : nil
         layoutKey = key
         pageWidth = size.width
         let pointSize = comfort.pointSize, serif = comfort.serif
@@ -111,10 +108,16 @@ struct ReaderView: View {
                 page = pages.firstIndex { $0.contains(unit: anchorUnit) } ?? 0
             } else if !restored {
                 restored = true
-                if let saved = store.state.progress[story.id], !saved.finished {
-                    page = pages.firstIndex { $0.contains(unit: saved.blockIndex) } ?? 0
+                if let mark = store.state.bookmarks[story.id], let marked = pages.firstIndex(where: { $0.contains(unit: mark) }) {
+                    // A bookmarked book always opens at its bookmark.
+                    page = marked
+                    openedAtBookmark = true
+                } else {
+                    if let saved = store.state.progress[story.id], !saved.finished {
+                        page = pages.firstIndex { $0.contains(unit: saved.blockIndex) } ?? 0
+                    }
+                    if let unit = activeUnit { page = pages.firstIndex { $0.contains(unit: unit) } ?? page }
                 }
-                if let unit = activeUnit { page = pages.firstIndex { $0.contains(unit: unit) } ?? page }
             }
         }
     }
@@ -251,12 +254,13 @@ struct ReaderView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(story.title).font(KFont.heading(20)).foregroundStyle(Palette.text).lineLimit(1)
                 if let text, !pages.isEmpty {
-                    Text(page >= endPage ? "Finished" : "Page \(page + 1) of \(pages.count) · \(text.minutesLeft(from: pages[page].firstUnit)) min left")
+                    Text(page >= endPage ? "Finished"
+                         : openedAtBookmark ? "Opened at your bookmark · Page \(page + 1) of \(pages.count)"
+                         : "Page \(page + 1) of \(pages.count) · \(text.minutesLeft(from: pages[page].firstUnit)) min left")
                         .font(KFont.body(14)).foregroundStyle(Palette.text2)
                 }
             }
             Spacer()
-            CircleIconButton(systemImage: "gearshape", label: "Reading settings") { showComfort = true }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -308,9 +312,16 @@ struct ReaderView: View {
                                  label: isListeningHere && player.isPlaying ? "Pause narration" : "Read along with narration") { toggleReadAlong() }
                 CircleIconButton(systemImage: bookmarked ? "bookmark.fill" : "bookmark", label: bookmarked ? "Remove bookmark" : "Bookmark this page") {
                     guard pages.indices.contains(page) else { return }
-                    if bookmarked { store.state.bookmarks[story.id] = nil } else { store.state.bookmarks[story.id] = pages[page].firstUnit }
+                    if bookmarked {
+                        store.state.bookmarks[story.id] = nil
+                        openedAtBookmark = false
+                    } else {
+                        store.state.bookmarks[story.id] = pages[page].firstUnit
+                    }
                     Haptics.shared.selection()
                 }
+                .disabled(!pages.indices.contains(page))
+                CircleIconButton(systemImage: "gearshape", label: "Reading settings") { showComfort = true }
                 Spacer()
                 CircleIconButton(systemImage: "arrow.right", label: "Next page") { turn(1) }
                     .disabled(page >= endPage)
@@ -343,6 +354,8 @@ struct ReaderView: View {
 struct ComfortSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// The size while the slider moves. The book lays out its pages again when the slider is let go, not on every step.
+    @State private var draftSize = ReadingComfort.defaultSize
 
     var body: some View {
         @Bindable var store = store
@@ -353,18 +366,26 @@ struct ComfortSheet: View {
                 CircleIconButton(systemImage: "xmark", label: "Close") { dismiss() }
             }
             VStack(spacing: 0) {
-                SettingRow(title: "Text size", detail: ReadingComfort.sizeNames[store.state.comfort.sizeIndex]) {
-                    HStack(spacing: 8) {
-                        CircleIconButton(systemImage: "textformat.size.smaller", label: "Smaller text") {
-                            store.state.comfort.sizeIndex = max(0, store.state.comfort.sizeIndex - 1)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Text size").font(KFont.body(16)).foregroundStyle(Palette.text)
+                    HStack(spacing: 10) {
+                        Image(systemName: "textformat.size.smaller").foregroundStyle(Palette.text2).accessibilityHidden(true)
+                        Slider(value: $draftSize, in: ReadingComfort.sizeRange, step: 0.5) { editing in
+                            if !editing { applySize() }
                         }
-                        .disabled(store.state.comfort.sizeIndex == 0)
-                        CircleIconButton(systemImage: "textformat.size.larger", label: "Larger text") {
-                            store.state.comfort.sizeIndex = min(ReadingComfort.sizes.count - 1, store.state.comfort.sizeIndex + 1)
-                        }
-                        .disabled(store.state.comfort.sizeIndex == ReadingComfort.sizes.count - 1)
+                        .tint(Palette.gold)
+                        .accessibilityLabel("Text size")
+                        .accessibilityValue("\(Int(draftSize.rounded())) point")
+                        Image(systemName: "textformat.size.larger").foregroundStyle(Palette.text2).accessibilityHidden(true)
                     }
+                    // A preview line that changes as the slider moves.
+                    Text("The river carried the lantern into the dark.")
+                        .font(KFont.reading(CGFloat(draftSize), serif: store.state.comfort.serif))
+                        .foregroundStyle(Palette.text2)
+                        .lineLimit(2)
+                        .accessibilityHidden(true)
                 }
+                .padding(16)
                 RowDivider()
                 SettingRow(title: "Typeface", detail: nil) {
                     PillPicker(options: [(true, "Serif"), (false, "Sans")], selection: $store.state.comfort.serif, label: "Typeface")
@@ -380,15 +401,18 @@ struct ComfortSheet: View {
                     }
                 }
                 .padding(16)
-                RowDivider()
-                SettingRow(title: "Dim slowly as I read", detail: "The screen fades a little with each page") {
-                    Toggle("", isOn: $store.state.comfort.dimSlowly).labelsHidden().tint(Palette.gold).accessibilityLabel("Dim slowly as I read")
-                }
             }
             .kCard(radius: 16)
-            Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle())
+            Button("Done") { applySize(); dismiss() }.buttonStyle(PrimaryButtonStyle())
             Spacer()
         }
         .padding(16)
+        .onAppear { draftSize = store.state.comfort.pointSize }
+        // VoiceOver adjusts the slider without a drag, so save the size when the sheet closes too.
+        .onDisappear { applySize() }
+    }
+
+    private func applySize() {
+        if store.state.comfort.size != draftSize { store.state.comfort.size = draftSize }
     }
 }

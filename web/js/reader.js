@@ -41,7 +41,7 @@ function paginate(text, size, serif, width, height, measure) {
 ACTIVITY_SCREENS.reader = route => {
   const story = Library.story(route.id);
   const text = new StoryText(story);
-  let pages = [], page = 0, layoutKey = "", restored = false, lastManualTurn = 0, dim = 0, dimTimer = 0, offStore, offNarr, ro, active = null, scrollT = 0;
+  let pages = [], page = 0, layoutKey = "", restored = false, lastManualTurn = 0, openedAtBookmark = false, offStore, offNarr, ro, active = null, scrollT = 0;
   const comfort = () => Store.state.comfort;
   const listeningHere = () => Narration.story && Narration.story.id === story.id && !Narration.problem;
   const activeUnit = () => (listeningHere() && Narration.duration > 0 && (Narration.isPlaying || Narration.elapsed > 1)) ? text.unitAt(Narration.elapsed, Narration.duration) : null;
@@ -54,18 +54,16 @@ ACTIVITY_SCREENS.reader = route => {
       return `<div class="reader">
         <div class="row g12 px16" style="padding-top:var(--st);padding-bottom:8px">
           <button class="cib" data-act="close" aria-label="Close">${icon("xmark")}</button>
-          <div class="col g2 grow"><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f14 c2 one" id="rInfo"></div></div>
-          <button class="cib" data-act="comfort" aria-label="Reading settings">${icon("gearshape")}</button></div>
+          <div class="col g2 grow"><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f14 c2 one" id="rInfo"></div></div></div>
         <div class="pages" id="pages" aria-live="off"></div>
         <div id="rMini"></div>
         <div class="col g10 px16" style="padding-bottom:calc(var(--sb) + 8px)">
           <div class="progress" aria-hidden="true"><i id="rBar" style="width:0"></i></div>
           <div class="row g12"><button class="cib" data-act="prev" aria-label="Previous page">${icon("arrow.left")}</button><span class="grow"></span>
-            <button class="cib" data-act="along" id="rAlong"></button><button class="cib" data-act="mark" id="rMark"></button>
+            <button class="cib" data-act="along" id="rAlong"></button><button class="cib" data-act="mark" id="rMark"></button><button class="cib" data-act="comfort" aria-label="Reading settings">${icon("gearshape")}</button>
             <span class="grow"></span><button class="cib" data-act="next" aria-label="Next page">${icon("arrow.right")}</button></div></div>
         <div class="measure" id="rMeasure"></div>
         <div style="position:absolute;inset:0;pointer-events:none;background:#FF9A3C;mix-blend-mode:multiply;opacity:${comfort().warmth * 0.3}" id="rWarm"></div>
-        <div style="position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity 4s" id="rDim"></div>
       </div>`;
     },
     mounted(el) {
@@ -89,15 +87,14 @@ ACTIVITY_SCREENS.reader = route => {
       });
       el.addEventListener("keydown", e => { if (e.key === "ArrowRight") turn(1); if (e.key === "ArrowLeft") turn(-1); });
       offStore = Store.on(() => {
-        const c = comfort(), key = `${c.sizeIndex}-${c.serif}`;
+        const c = comfort(), key = `${readSize(c)}-${c.serif}`;
         el.querySelector("#rWarm").style.opacity = c.warmth * 0.3;
         if (!layoutKey.endsWith(key)) layout(true);
-        setupDim(); chrome();
+        chrome();
       });
       offNarr = Narration.on(() => follow());
-      setupDim();
     },
-    unmount() { ro && ro.disconnect(); offStore && offStore(); offNarr && offNarr(); clearInterval(dimTimer); },
+    unmount() { ro && ro.disconnect(); offStore && offStore(); offNarr && offNarr(); },
     actions: {
       close() { Router.close(); },
       comfort() { openSheet(ComfortSheet()); },
@@ -106,7 +103,8 @@ ACTIVITY_SCREENS.reader = route => {
       mark() {
         if (!pages[page]) return;
         const b = Store.state.bookmarks[story.id], on = b !== undefined && b >= pages[page].first && b <= pages[page].last;
-        Store.update(s => { if (on) delete s.bookmarks[story.id]; else s.bookmarks[story.id] = pages[page].first; }, true);
+        Store.update(s => { if (on) delete s.bookmarks[story.id]; else s.bookmarks[story.id] = pages[page].first; });
+        if (on) openedAtBookmark = false;
         Haptics.selection(); chrome();
       },
       keep() { Store.keep(story.keepLine, story.id); Haptics.success(); Sound.play("bell", 0.5); renderEnd(); },
@@ -116,21 +114,15 @@ ACTIVITY_SCREENS.reader = route => {
     },
   };
 
-  function setupDim() {
-    clearInterval(dimTimer);
-    const d = sc.el && sc.el.querySelector("#rDim"); if (!d) return;
-    if (!comfort().dimSlowly) { d.style.opacity = 0; return; }
-    const opened = Date.now();
-    dimTimer = setInterval(() => { d.style.opacity = Math.min(0.45, (Date.now() - opened) / 60000 / 10 * 0.45); }, 5000);
-  }
-
   function layout(force) {
     const el = sc.el, pagesEl = el && el.querySelector("#pages"); if (!pagesEl) return;
     const W = pagesEl.clientWidth, H = pagesEl.clientHeight; if (W < 60 || H < 100) return;
-    const c = comfort(), size = READ_SIZES[clamp(c.sizeIndex, 0, 4)] * (parseFloat(getComputedStyle(sc.el).getPropertyValue("--t")) || 1);
-    const key = `${W}x${H}-${c.sizeIndex}-${c.serif}`;
+    const c = comfort(), size = readSize(c) * (parseFloat(getComputedStyle(sc.el).getPropertyValue("--t")) || 1);
+    const key = `${W}x${H}-${readSize(c)}-${c.serif}`;
     if (!force && key === layoutKey) return;
-    const anchor = pages[page] ? pages[page].first : null;
+    // Keep the same place when the pages are laid out again; on the bookmarked page, keep the bookmark itself.
+    const mark = Store.state.bookmarks[story.id];
+    const anchor = pages[page] ? (mark !== undefined && mark >= pages[page].first && mark <= pages[page].last ? mark : pages[page].first) : null;
     layoutKey = key;
     const end = showLoading("Opening the book…", { delay: 400, host: sc.el });
     pages = paginate(text, size, c.serif, W - 32, H - 16, el.querySelector("#rMeasure"));
@@ -143,9 +135,15 @@ ACTIVITY_SCREENS.reader = route => {
     if (anchor !== null) target = Math.max(0, pages.findIndex(p => anchor >= p.first && anchor <= p.last));
     else if (!restored) {
       restored = true;
-      const saved = Store.state.progress[story.id];
-      if (saved && !saved.finished) target = Math.max(0, pages.findIndex(p => saved.blockIndex >= p.first && saved.blockIndex <= p.last));
-      const u = activeUnit(); if (u !== null) target = Math.max(0, pages.findIndex(p => u >= p.first && u <= p.last));
+      const mark = Store.state.bookmarks[story.id], marked = mark === undefined ? -1 : pages.findIndex(p => mark >= p.first && mark <= p.last);
+      if (marked >= 0) {
+        // A bookmarked book always opens at its bookmark.
+        target = marked; openedAtBookmark = true;
+      } else {
+        const saved = Store.state.progress[story.id];
+        if (saved && !saved.finished) target = Math.max(0, pages.findIndex(p => saved.blockIndex >= p.first && saved.blockIndex <= p.last));
+        const u = activeUnit(); if (u !== null) target = Math.max(0, pages.findIndex(p => u >= p.first && u <= p.last));
+      }
     }
     page = -1; setPage(target, true); active = null; follow(true);
   }
@@ -167,6 +165,7 @@ ACTIVITY_SCREENS.reader = route => {
     if (p === page) return;
     const first = page === -1; page = p;
     if (!first) Sound.play("page", 0.5);
+    if (openedAtBookmark) { const m = Store.state.bookmarks[story.id]; if (!(pages[page] && m >= pages[page].first && m <= pages[page].last)) openedAtBookmark = false; }
     if (page >= endPage()) Store.saveProgress(story.id, Math.max(0, text.units.length - 1), text.units.length);
     else Store.saveProgress(story.id, pages[page].first, text.units.length);
     chrome();
@@ -178,12 +177,15 @@ ACTIVITY_SCREENS.reader = route => {
   }
   function chrome() {
     const el = sc.el; if (!el || !pages.length) return;
-    el.querySelector("#rInfo").textContent = page >= endPage() ? "Finished" : `Page ${page + 1} of ${pages.length} · ${text.minutesLeft(pages[page].first)} min left`;
+    el.querySelector("#rInfo").textContent = page >= endPage() ? "Finished"
+      : openedAtBookmark ? `Opened at your bookmark · Page ${page + 1} of ${pages.length}`
+      : `Page ${page + 1} of ${pages.length} · ${text.minutesLeft(pages[page].first)} min left`;
     el.querySelector("#rBar").style.width = Math.min(page + 1, pages.length) / pages.length * 100 + "%";
     const playing = listeningHere() && Narration.isPlaying;
     const a = el.querySelector("#rAlong"); a.innerHTML = icon(playing ? "pause" : "headphones"); a.setAttribute("aria-label", playing ? "Pause narration" : "Read along with narration");
     const b = Store.state.bookmarks[story.id], on = pages[page] && b !== undefined && b >= pages[page].first && b <= pages[page].last;
     const m = el.querySelector("#rMark"); m.innerHTML = icon(on ? "bookmark.fill" : "bookmark"); m.setAttribute("aria-label", on ? "Remove bookmark" : "Bookmark this page");
+    m.setAttribute("aria-pressed", on ? "true" : "false"); m.disabled = !pages[page];
     el.querySelector("[data-act=prev]").disabled = page === 0;
     el.querySelector("[data-act=next]").disabled = page >= endPage();
     const mini = el.querySelector("#rMini");
@@ -240,24 +242,30 @@ function ComfortSheet() {
       return `<div class="grab"></div><div class="col g18 p16" style="overflow-y:auto">
         <div class="row between"><h2 class="ttl f24">Reading comfort</h2><button class="cib" data-act="close" aria-label="Close">${icon("xmark")}</button></div>
         <div class="card r16 col">
-          <div class="srow"><div class="tx"><span class="bd f16 c1">Text size</span><span class="bd f14 c2">${READ_SIZE_NAMES[c.sizeIndex]}</span></div>
-            <button class="cib" data-act="smaller" aria-label="Smaller text"${c.sizeIndex === 0 ? " disabled" : ""}>${icon("textformat.size.smaller")}</button><button class="cib" data-act="larger" aria-label="Larger text"${c.sizeIndex === 4 ? " disabled" : ""}>${icon("textformat.size.larger")}</button></div>
+          <div class="col g10 p16"><span class="bd f16 c1">Text size</span>
+            <div class="row g10"><span class="c2">${icon("textformat.size.smaller", 20)}</span>
+              <input type="range" id="cSize" style="flex:1;min-width:0" min="${READ_SIZE_MIN}" max="${READ_SIZE_MAX}" step="0.5" value="${readSize(c)}" aria-label="Text size" aria-valuetext="${Math.round(readSize(c))} point">
+              <span class="c2">${icon("textformat.size.larger", 20)}</span></div>
+            <div id="cPreview" class="c2" style="font:400 ${readSize(c)}px/1.45 ${c.serif ? "var(--serif)" : "var(--body)"}" aria-hidden="true">The river carried the lantern into the dark.</div></div>
           <div class="divider"></div>
           <div class="srow"><span class="bd f16 c1 grow">Typeface</span><div style="width:170px">${pill("face", [["serif", "Serif"], ["sans", "Sans"]], c.serif ? "serif" : "sans", "Typeface")}</div></div>
           <div class="divider"></div>
           <div class="col g8 p16"><span class="bd f16 c1">Warmth</span><div class="row g10"><span class="c2">${icon("sun.max", 20)}</span>${slider("warmth", c.warmth, "Warmth")}<span class="cw">${icon("flame", 20)}</span></div></div>
-          <div class="divider"></div>
-          <div class="srow"><div class="tx"><span class="bd f16 c1">Dim slowly as I read</span><span class="bd f14 c2">The screen fades a little with each page</span></div>${toggle("dim", c.dimSlowly, "Dim slowly as I read")}</div>
         </div>
         <button class="btn primary full" data-act="close">Done</button></div>`;
     },
-    mounted(el) { bindRange(el, "warmth", v => Store.update(s => { s.comfort.warmth = v; })); },
+    mounted(el) {
+      bindRange(el, "warmth", v => Store.update(s => { s.comfort.warmth = v; }));
+      // The preview follows the slider; the book lays out its pages again when the slider is let go.
+      const r = el.querySelector("#cSize"), pv = el.querySelector("#cPreview");
+      const fill = () => r.style.setProperty("--p", (r.value - READ_SIZE_MIN) / (READ_SIZE_MAX - READ_SIZE_MIN) * 100 + "%");
+      fill();
+      r.addEventListener("input", () => { pv.style.fontSize = r.value + "px"; r.setAttribute("aria-valuetext", Math.round(+r.value) + " point"); fill(); });
+      r.addEventListener("change", () => Store.update(s => { s.comfort.size = +r.value; }));
+    },
     actions: {
       close() { sc.close(); },
-      smaller() { Store.update(s => { s.comfort.sizeIndex = Math.max(0, s.comfort.sizeIndex - 1); }); renderScreen(sc); },
-      larger() { Store.update(s => { s.comfort.sizeIndex = Math.min(4, s.comfort.sizeIndex + 1); }); renderScreen(sc); },
       face(b) { Store.update(s => { s.comfort.serif = b.dataset.v === "serif"; }); Haptics.selection(); Sound.play("tap", 0.6); renderScreen(sc); },
-      dim() { Store.update(s => { s.comfort.dimSlowly = !s.comfort.dimSlowly; }); renderScreen(sc); },
     },
   };
   return sc;
