@@ -111,12 +111,14 @@ function applySettings() {
 /* ---------------- Stories (StoryLibrary + StoryText) ---------------- */
 const COLLECTIONS = [{ id: "myth", name: "Mythology" }, { id: "poems", name: "Poems" }, { id: "lit", name: "Literature" }];
 const Library = {
-  stories: [], byID: {}, loadError: null,
+  stories: [], byID: {}, timings: {}, loadError: null,
   async load() {
     try {
       const r = await fetch("data/stories.json");
       if (!r.ok) throw new Error(r.status);
       this.stories = await r.json();
+      // When each word is spoken in the narration (timings.json, made by tools/align-narration.py). Optional.
+      try { const t = await fetch("data/timings.json"); if (t.ok) this.timings = (await t.json()).stories || {}; } catch (e) {}
       for (const s of this.stories) {
         s.origin = s.origin.replace(/�/g, "·");
         const words = s.blocks.reduce((t, b) => t + ((b.text || "") + " " + (b.stanzas || []).flat().join(" ")).split(/\s+/).filter(Boolean).length, 0);
@@ -153,11 +155,27 @@ class StoryText {
     this.units = units; this.paragraphs = paragraphs;
     let total = 0; this.charStarts = units.map(u => { const s = total; total += Math.max(1, u.text.length); return s; });
     this.totalChars = Math.max(1, total);
+    // Each unit starts at its first word; words are counted the same way tools/align-narration.py counts them.
+    const words = Library.timings[story.id];
+    if (words && words.length) {
+      let w = 0;
+      this.unitStarts = units.map(u => { const t = words[Math.min(w, words.length - 1)] / 100; w += u.text.split(/\s+/).filter(Boolean).length; return t; });
+    } else this.unitStarts = null;
   }
   span(duration) { const start = Math.min(18, duration * 0.1); return { start, length: Math.max(1, duration - start - Math.min(10, duration * 0.05)) }; }
-  time(i, duration) { if (!this.units.length) return 0; const sp = this.span(duration); i = clamp(i, 0, this.units.length - 1); return sp.start + sp.length * this.charStarts[i] / this.totalChars; }
+  time(i, duration) {
+    if (!this.units.length) return 0;
+    if (this.unitStarts) return Math.max(0, this.unitStarts[clamp(i, 0, this.units.length - 1)] - 0.15);
+    const sp = this.span(duration); i = clamp(i, 0, this.units.length - 1); return sp.start + sp.length * this.charStarts[i] / this.totalChars; }
   unitAt(seconds, duration) {
     if (!this.units.length) return 0;
+    if (this.unitStarts) {
+      // A small lead so the highlight arrives with the voice rather than just after it.
+      const t = seconds + 0.25, st = this.unitStarts;
+      let lo = 0, hi = st.length - 1;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid] <= t) lo = mid; else hi = mid - 1; }
+      return lo;
+    }
     const sp = this.span(duration), target = Math.floor((seconds - sp.start) / sp.length * this.totalChars);
     if (target <= 0) return 0;
     let lo = 0, hi = this.units.length - 1;

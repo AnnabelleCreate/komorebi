@@ -5,6 +5,7 @@ Run from the repo root after the iOS app's images, sounds, fonts or stories chan
     python web/sync-assets.py
 
 - Komorebi/Komorebi/Resources/stories.json      -> web/data/stories.json
+- Komorebi/Komorebi/Resources/timings.json      -> web/data/timings.json
 - Komorebi/Komorebi/Resources/audio/*.mp3        -> web/audio/
 - Komorebi/Komorebi/Resources/sounds/*.m4a       -> web/sounds/
 - Komorebi/Komorebi/Resources/sounds/*.caf       -> web/sounds/*.wav  (browsers can't play CAF)
@@ -59,6 +60,8 @@ def caf_to_wav(src, dst):
 def main():
     res = os.path.join(APP, "Resources")
     copy(os.path.join(res, "stories.json"), os.path.join(WEB, "data", "stories.json"))
+    if os.path.exists(os.path.join(res, "timings.json")):
+        copy(os.path.join(res, "timings.json"), os.path.join(WEB, "data", "timings.json"))
     for name in os.listdir(os.path.join(res, "audio")):
         copy(os.path.join(res, "audio", name), os.path.join(WEB, "audio", name))
     for name in os.listdir(os.path.join(res, "sounds")):

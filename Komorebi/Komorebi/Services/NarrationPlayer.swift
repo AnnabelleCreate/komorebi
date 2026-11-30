@@ -113,7 +113,7 @@ final class NarrationPlayer {
             .sink { [weak self] _ in self?.finished() }
             .store(in: &cancellables)
 
-        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] time in
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] time in
             self?.tick(time.seconds)
         }
 

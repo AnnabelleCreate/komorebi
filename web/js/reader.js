@@ -6,8 +6,8 @@ function paragraphHTML(text, slice, active) {
   const p = text.paragraphs[slice.p];
   const units = [];
   for (let i = slice.start; i < slice.end; i++) units.push(`<span class="u${i === active ? " on" : ""}" data-u="${i}">${esc(text.units[i].text)}</span>`);
-  if (p.kind === "heading") return `<div class="ttl cg" style="font-size:calc(var(--rs) + 2px);line-height:1.3" role="heading" aria-level="2">${esc(text.units[slice.start].text)}</div>`;
-  const label = p.label && slice.start === p.start ? `<div class="ttl cg" style="font-size:var(--rs);margin-bottom:4px">${esc(p.label)}</div>` : "";
+  if (p.kind === "heading") return `<div class="ttl cg" data-first="${slice.start}" style="font-size:calc(var(--rs) + 2px);line-height:1.3" role="heading" aria-level="2">${esc(text.units[slice.start].text)}</div>`;
+  const label = p.label && slice.start === p.start ? `<div class="ttl cg" data-first="${slice.start}" style="font-size:var(--rs);margin-bottom:4px">${esc(p.label)}</div>` : "";
   return `${label}<div class="ptext" style="font:400 var(--rs)/1.62 var(--rf)">${units.join(p.kind === "stanza" ? "<br>" : " ")}</div>`;
 }
 function paginate(text, size, serif, width, height, measure) {
@@ -55,7 +55,7 @@ ACTIVITY_SCREENS.reader = route => {
         <div class="row g12 px16" style="padding-top:var(--st);padding-bottom:8px">
           <button class="cib" data-act="close" aria-label="Close">${icon("xmark")}</button>
           <div class="col g2 grow"><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f14 c2 one" id="rInfo"></div></div>
-          <button class="cib" data-act="comfort" aria-label="Reading comfort">${icon("moon")}</button></div>
+          <button class="cib" data-act="comfort" aria-label="Reading settings">${icon("gearshape")}</button></div>
         <div class="pages" id="pages" aria-live="off"></div>
         <div id="rMini"></div>
         <div class="col g10 px16" style="padding-bottom:calc(var(--sb) + 8px)">
@@ -81,10 +81,11 @@ ACTIVITY_SCREENS.reader = route => {
       }, { passive: true });
       pagesEl.addEventListener("pointerdown", () => { lastManualTurn = Date.now(); });
       pagesEl.addEventListener("wheel", () => { lastManualTurn = Date.now(); }, { passive: true });
+      // Tap a sentence and the narrator reads from there (tap a heading or poem number: from its first line).
       pagesEl.addEventListener("click", e => {
-        const para = e.target.closest("[data-first]");
-        if (!para || !listeningHere()) return;
-        Narration.seek(text.time(+para.dataset.first, Narration.duration)); Haptics.selection();
+        const u = e.target.closest(".u[data-u]"), para = e.target.closest("[data-first]");
+        if (!u && !para) return;
+        narrateFrom(u ? +u.dataset.u : +para.dataset.first);
       });
       el.addEventListener("keydown", e => { if (e.key === "ArrowRight") turn(1); if (e.key === "ArrowLeft") turn(-1); });
       offStore = Store.on(() => {
@@ -206,6 +207,15 @@ ACTIVITY_SCREENS.reader = route => {
       }
     }
     chrome();
+  }
+  function narrateFrom(unit) {
+    Narration.load(story);
+    if (Narration.problem) { toast(Narration.problem); return; }
+    Narration.seek(text.time(unit, Narration.duration > 0 ? Narration.duration : story.audioSeconds));
+    lastManualTurn = 0;
+    if (!Narration.isPlaying) Narration.play();
+    Haptics.selection();
+    follow(true);
   }
   function toggleReadAlong() {
     if (listeningHere() && Narration.isPlaying) { Narration.pause(); return; }

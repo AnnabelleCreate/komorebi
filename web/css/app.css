@@ -235,7 +235,8 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .pages::-webkit-scrollbar { display: none; }
 .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 8px 16px; overflow: hidden; display: flex; flex-direction: column; }
 .ptext { color: var(--text); }
-.ptext .u { transition: color .4s; }
+.ptext .u { transition: color .4s; cursor: pointer; }
+@media (hover: hover) { .ptext .u:hover { text-decoration: underline; text-decoration-color: rgba(251,237,214,.25); text-underline-offset: 4px; } }
 .ptext.along .u { color: rgba(251,237,214,.45); }
 .ptext.along .u.on { color: var(--text); }
 .measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }

@@ -92,3 +92,27 @@ final class StoryLibrary {
         StoryLibrary.bundledURL(story.id, ext: "mp3", folder: "audio")
     }
 }
+
+/// When each word of each story is spoken in its narration (timings.json, made by tools/align-narration.py
+/// from the mp3s). Read-along uses it to highlight the sentence the voice is actually on.
+final class StoryTimings {
+    static let shared = StoryTimings()
+    private struct File: Decodable { var stories: [String: [Int]] }
+    private let byStory: [String: [Int]]
+
+    private init() {
+        guard let url = StoryLibrary.bundledURL("timings", ext: "json", folder: ""),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else {
+            byStory = [:]
+            return
+        }
+        byStory = file.stories
+    }
+
+    /// Seconds from the start of the narration to each word (split on whitespace, in reading order).
+    func wordTimes(for storyID: String) -> [Double]? {
+        guard let cs = byStory[storyID], !cs.isEmpty else { return nil }
+        return cs.map { Double($0) / 100 }
+    }
+}

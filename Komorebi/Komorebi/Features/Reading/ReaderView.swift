@@ -18,6 +18,7 @@ struct ReaderView: View {
     @State private var showComfort = false
     @State private var lastManualTurn = Date.distantPast
     @State private var dimLevel: Double = 0
+    @State private var pageWidth: CGFloat = 0
 
     init(story: Story) {
         self.story = story
@@ -95,6 +96,7 @@ struct ReaderView: View {
         guard force || key != layoutKey else { return }
         let anchorUnit = pages.indices.contains(page) ? pages[page].firstUnit : nil
         layoutKey = key
+        pageWidth = size.width
         let pointSize = comfort.pointSize, serif = comfort.serif
         let loadingID = "reader-\(story.id)"
         LoadingCenter.shared.begin(loadingID, "Opening the book…")
@@ -167,16 +169,30 @@ struct ReaderView: View {
                         .font(KFont.reading(CGFloat(comfort.pointSize), serif: comfort.serif))
                         .lineSpacing(StoryPaginator.lineSpacing(comfort.pointSize))
                         .fixedSize(horizontal: false, vertical: true)
+                        .contentShape(Rectangle())
+                        .onTapGesture(coordinateSpace: .local) { point in
+                            // Tap a sentence and the narrator reads from there.
+                            let unit = StoryPaginator.unit(at: point, in: slice, of: text, size: comfort.pointSize,
+                                                           serif: comfort.serif, width: pageWidth)
+                            narrate(from: unit)
+                        }
+                        .accessibilityAction(named: "Read aloud from here") { narrate(from: slice.units.lowerBound) }
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture {
-                // During read-along, tap a paragraph to move the narration there.
-                guard isListeningHere else { return }
-                player.seek(to: text.time(ofUnit: slice.units.lowerBound, duration: player.duration))
-                Haptics.shared.selection()
-            }
+            .onTapGesture { narrate(from: slice.units.lowerBound) }
         }
+    }
+
+    /// Starts the narration at a sentence, so the voice and the highlight begin where the reader tapped.
+    private func narrate(from unit: Int) {
+        guard let text else { return }
+        player.load(story)
+        guard player.problem == nil else { return }
+        player.seek(to: text.time(ofUnit: unit, duration: player.duration > 0 ? player.duration : story.audioSeconds))
+        lastManualTurn = .distantPast
+        if !player.isPlaying { player.play() }
+        Haptics.shared.selection()
     }
 
     /// Joins sentences into one Text, highlighting the one being narrated.
@@ -240,7 +256,7 @@ struct ReaderView: View {
                 }
             }
             Spacer()
-            CircleIconButton(systemImage: "moon", label: "Reading comfort") { showComfort = true }
+            CircleIconButton(systemImage: "gearshape", label: "Reading settings") { showComfort = true }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

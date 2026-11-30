@@ -20,9 +20,11 @@ struct StoryText {
 
     let units: [Unit]
     let paragraphs: [Paragraph]
-    /// Running character count at the start of each unit, used to estimate narration timing.
+    /// Running character count at the start of each unit, used to estimate narration timing when there are no real timings.
     private let charStarts: [Int]
     private let totalChars: Int
+    /// When the narrator starts each unit, from timings.json. Nil if this story has no timings.
+    private let unitStarts: [Double]?
 
     init(story: Story) {
         var units: [Unit] = []
@@ -53,6 +55,19 @@ struct StoryText {
         for u in units { starts.append(total); total += max(1, u.text.count) }
         charStarts = starts
         totalChars = max(1, total)
+
+        // Each unit starts at its first word; words are counted the same way tools/align-narration.py counts them.
+        if let words = StoryTimings.shared.wordTimes(for: story.id) {
+            var wordIndex = 0
+            var times: [Double] = []
+            for u in units {
+                times.append(words[min(wordIndex, words.count - 1)])
+                wordIndex += u.text.split(whereSeparator: { $0.isWhitespace }).count
+            }
+            unitStarts = times
+        } else {
+            unitStarts = nil
+        }
     }
 
     static func sentences(_ text: String) -> [String] {
@@ -68,8 +83,11 @@ struct StoryText {
 
     // MARK: Narration timing
 
-    /// LibriVox recordings open with a short spoken introduction and end with a short closing.
-    /// Timing inside the story is estimated from sentence length, so it can drift by a few seconds.
+    /// Whether the highlight follows real word timings (true) or an estimate from sentence length (false).
+    var hasTimings: Bool { unitStarts != nil }
+
+    /// Without timings: LibriVox recordings open with a short spoken introduction and end with a short closing,
+    /// and timing inside the story is estimated from sentence length, so it can drift.
     static let introSeconds: Double = 18
     static let outroSeconds: Double = 10
 
@@ -79,15 +97,28 @@ struct StoryText {
         return (start, length)
     }
 
+    /// When the narrator starts a unit. Starts a moment early so the first word isn't clipped.
     func time(ofUnit index: Int, duration: Double) -> Double {
         guard !units.isEmpty else { return 0 }
+        if let unitStarts { return max(0, unitStarts[max(0, min(units.count - 1, index))] - 0.15) }
         let span = spokenSpan(duration)
         let i = max(0, min(units.count - 1, index))
         return span.start + span.length * Double(charStarts[i]) / Double(totalChars)
     }
 
+    /// The unit being narrated at a moment of the recording.
     func unit(at seconds: Double, duration: Double) -> Int {
         guard !units.isEmpty else { return 0 }
+        if let unitStarts {
+            // A small lead so the highlight arrives with the voice rather than just after it.
+            let t = seconds + 0.25
+            var lo = 0, hi = units.count - 1
+            while lo < hi {
+                let mid = (lo + hi + 1) / 2
+                if unitStarts[mid] <= t { lo = mid } else { hi = mid - 1 }
+            }
+            return lo
+        }
         let span = spokenSpan(duration)
         let target = Int((seconds - span.start) / span.length * Double(totalChars))
         if target <= 0 { return 0 }
@@ -126,6 +157,28 @@ enum StoryPaginator {
     static func text(for slice: StoryPage.Slice, in story: StoryText) -> String {
         let kind = story.paragraphs[slice.paragraph].kind
         return story.units[slice.units].map(\.text).joined(separator: kind == .stanza ? "\n" : " ")
+    }
+
+    /// Which sentence of a slice is under a tap, by laying the slice's text out the same way the page shows it.
+    static func unit(at point: CGPoint, in slice: StoryPage.Slice, of story: StoryText, size: Double, serif: Bool, width: CGFloat) -> Int {
+        let separator = story.paragraphs[slice.paragraph].kind == .stanza ? "\n" : " "
+        var string = ""
+        var ranges: [(unit: Int, end: Int)] = []
+        for (n, i) in slice.units.enumerated() {
+            if n > 0 { string += separator }
+            string += story.units[i].text
+            ranges.append((i, (string as NSString).length))
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = lineSpacing(size)
+        let storage = NSTextStorage(string: string, attributes: [.font: KFont.readingUIFont(CGFloat(size), serif: serif), .paragraphStyle: style])
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: max(1, width), height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        let index = layout.characterIndex(for: point, in: container, fractionOfDistanceBetweenInsertionPoints: nil)
+        return ranges.first { index < $0.end }?.unit ?? slice.units.upperBound - 1
     }
 
     static func pages(for story: StoryText, size: Double, serif: Bool, pageSize: CGSize) -> [StoryPage] {

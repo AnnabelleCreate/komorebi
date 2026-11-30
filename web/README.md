@@ -26,6 +26,19 @@ python web/sync-assets.py
 
 It also converts the CAF ambient loops to WAV, because browsers can't play CAF.
 
+### Read-along timings
+
+`Komorebi/Komorebi/Resources/timings.json` says when each word of each story is spoken in its narration. Both the app and the web reader use it, so the highlighted sentence follows the voice and tapping a sentence starts the voice there. If a story's text or mp3 changes, rebuild it (speech recognition runs on your computer, not in the app):
+
+```
+pip install faster-whisper
+# transcribe each Resources/audio/*.mp3 with word_timestamps=True into a folder of <story-id>.json files
+python tools/align-narration.py <that-folder>
+python web/sync-assets.py
+```
+
+The script's header explains the transcript format. Without timings.json, the reader falls back to estimating from sentence length.
+
 When a SwiftUI screen changes, make the same change in the matching file above, so the Vercel link keeps matching what Xcode shows.
 
 ## Running it locally
