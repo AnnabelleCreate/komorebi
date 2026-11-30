@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Listening, laid out like the Figma prototype: cover, scrubber, controls, "Stop playing" sleep timer,
-/// "Still awake? Add time", and Turn screen off. Swipe down anywhere to close.
+/// Listening, laid out like the Figma prototype: cover, scrubber, controls, "Stop playing" sleep timer and
+/// "Still awake? Add time". Swipe down anywhere to go back to the reader.
 struct ListenView: View {
     var story: Story
     @Environment(NarrationPlayer.self) private var player
@@ -11,9 +11,9 @@ struct ListenView: View {
 
     @State private var scrubbing = false
     @State private var scrubValue: Double = 0
-    @State private var screenOff = false
-    @State private var savedBrightness: CGFloat?
     @State private var dragOffset: CGFloat = 0
+    /// Whether the content is scrolled to the top; a swipe down only closes the player from there.
+    @State private var atTop = true
 
     private let timerChoices: [NarrationPlayer.SleepTimer] = [.off, .endOfStory, .fifteen, .thirty]
 
@@ -25,9 +25,10 @@ struct ListenView: View {
                 header
                 ScrollView {
                     VStack(spacing: 20) {
+                        // The whole cover, title included: covers are tall, so fit rather than crop.
                         Image(story.coverImageName)
-                            .resizable().scaledToFill()
-                            .frame(width: 200, height: 200)
+                            .resizable().scaledToFit()
+                            .frame(height: 220)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .accessibilityHidden(true)
                             .padding(.top, 8)
@@ -46,18 +47,24 @@ struct ListenView: View {
                         }
                     }
                     .padding(.horizontal, 16)
+                    .background(GeometryReader { g in
+                        Color.clear.preference(key: ListenScrollTop.self, value: g.frame(in: .named("listenScroll")).minY)
+                    })
                 }
+                .coordinateSpace(name: "listenScroll")
+                .onPreferenceChange(ListenScrollTop.self) { atTop = $0 >= -2 }
                 .scrollBounceBehavior(.basedOnSize)
-                VStack(spacing: 8) {
-                    Button("Turn screen off") { screenOn(false) }
-                        .buttonStyle(SecondaryButtonStyle())
-                    Text("Audio keeps playing and fades out gently.").font(KFont.body(14)).foregroundStyle(Palette.text3)
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
+                Text("Audio keeps playing when your screen is off, and fades out gently.")
+                    .font(KFont.body(14)).foregroundStyle(Palette.text3)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
             }
             .offset(y: dragOffset)
-            .gesture(dismissDrag)
+            // Simultaneous, so the scroll view underneath doesn't swallow the swipe.
+            .simultaneousGesture(dismissDrag)
+            .accessibilityAction(.escape) { backToReader() }
+            .accessibilityAction(named: "Back to reading") { backToReader() }
 
             if !player.isReady && player.problem == nil {
                 LoadingView(message: "Getting the narrator ready…", style: .fullScreen, delay: 0.3, slowAfter: 6,
@@ -67,29 +74,32 @@ struct ListenView: View {
                     .transition(.opacity)
             }
             if player.askStillAwake { stillAwake.transition(.opacity) }
-            if screenOff { screenOffCover.transition(.opacity) }
         }
         .animation(Motion.ease(reduce), value: player.askStillAwake)
-        .animation(Motion.ease(reduce), value: screenOff)
-        .statusBarHidden(screenOff)
         .onAppear {
             player.load(story)
             if player.problem == nil && !player.isPlaying { player.play() }
         }
-        .onDisappear { restoreBrightness() }
     }
 
-    /// Swipe down to close, like a music player.
+    /// Back to the paged reader for this story; the narration keeps playing and the reader follows along.
+    private func backToReader() {
+        router.activity = .reader(story.id)
+    }
+
+    /// Swipe down to go back to the reader, like closing a music player.
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { v in
+                guard atTop else { return }
                 if v.translation.height > 0 && abs(v.translation.height) > abs(v.translation.width) {
                     dragOffset = reduce ? 0 : v.translation.height * 0.6
                 }
             }
             .onEnded { v in
-                if v.translation.height > 120 || v.predictedEndTranslation.height > 260 {
-                    dismiss()
+                let vertical = abs(v.translation.height) > abs(v.translation.width)
+                if atTop && vertical && (v.translation.height > 120 || v.predictedEndTranslation.height > 260) {
+                    backToReader()
                 } else {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { dragOffset = 0 }
                 }
@@ -97,17 +107,11 @@ struct ListenView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            CircleIconButton(systemImage: "xmark", label: "Close player") { dismiss() }
-            Text("Listening").font(KFont.heading(20)).foregroundStyle(Palette.text)
-            Spacer()
-            CircleIconButton(systemImage: "book", label: "Read along") {
-                // Keep playing and follow the words in the reader.
-                router.activity = .reader(story.id)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        Text("Listening").font(KFont.heading(20)).foregroundStyle(Palette.text)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.vertical, 4)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Swipe down to go back to reading")
     }
 
     private var scrubber: some View {
@@ -132,11 +136,15 @@ struct ListenView: View {
         }
     }
 
+    /// Play sits in the exact centre of the screen, with back and forward 15 the same distance either side.
     private var transport: some View {
-        HStack(spacing: 26) {
-            Spacer(minLength: 0)
-            Button { player.skip(by: -15) } label: { roundIcon("gobackward.15") }
-                .accessibilityLabel("Back 15 seconds")
+        HStack(spacing: 22) {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Button { player.skip(by: -15) } label: { roundIcon("gobackward.15") }
+                    .accessibilityLabel("Back 15 seconds")
+            }
+            .frame(maxWidth: .infinity)
             Button { player.toggle(); Haptics.shared.tap() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 26))
@@ -145,21 +153,24 @@ struct ListenView: View {
                     .background(Circle().fill(Palette.gold))
             }
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
-            Button { player.skip(by: 15) } label: { roundIcon("goforward.15") }
-                .accessibilityLabel("Forward 15 seconds")
-            Button {
-                let next: Float = player.rate >= 1 ? 0.9 : (player.rate >= 0.89 ? 0.8 : 1.0)
-                player.setRate(next)
-                Haptics.shared.selection()
-            } label: {
-                Text(player.rate == 1 ? "1×" : String(format: "%.1f×", player.rate))
-                    .font(KFont.medium(14)).foregroundStyle(Palette.text)
-                    .frame(width: 48, height: 32)
-                    .overlay(Capsule().strokeBorder(Palette.text.opacity(0.8)))
-                    .frame(height: 44)
+            HStack(spacing: 16) {
+                Button { player.skip(by: 15) } label: { roundIcon("goforward.15") }
+                    .accessibilityLabel("Forward 15 seconds")
+                Button {
+                    let next: Float = player.rate >= 1 ? 0.9 : (player.rate >= 0.89 ? 0.8 : 1.0)
+                    player.setRate(next)
+                    Haptics.shared.selection()
+                } label: {
+                    Text(player.rate == 1 ? "1×" : String(format: "%.1f×", player.rate))
+                        .font(KFont.medium(14)).foregroundStyle(Palette.text)
+                        .frame(width: 48, height: 32)
+                        .overlay(Capsule().strokeBorder(Palette.text.opacity(0.8)))
+                        .frame(height: 44)
+                }
+                .accessibilityLabel("Speed \(player.rate == 1 ? "normal" : String(format: "%.1f", player.rate))")
+                Spacer(minLength: 0)
             }
-            .accessibilityLabel("Speed \(player.rate == 1 ? "normal" : String(format: "%.1f", player.rate))")
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
     }
@@ -256,36 +267,9 @@ struct ListenView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.opacity(0.55).ignoresSafeArea())
     }
+}
 
-    private var screenOffCover: some View {
-        Color.black
-            .ignoresSafeArea()
-            .overlay(alignment: .bottom) {
-                Text("Tap anywhere to wake").font(KFont.body(14)).foregroundStyle(Color.white.opacity(0.18)).padding(.bottom, 40)
-            }
-            .onTapGesture { screenOn(true) }
-            .accessibilityElement()
-            .accessibilityLabel("Screen off. Story still playing.")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { screenOn(true) }
-    }
-
-    private func screenOn(_ on: Bool) {
-        let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen
-        if on {
-            restoreBrightness()
-            screenOff = false
-        } else {
-            savedBrightness = screen?.brightness
-            screen?.brightness = 0.01
-            screenOff = true
-        }
-    }
-
-    private func restoreBrightness() {
-        if let saved = savedBrightness {
-            (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.brightness = saved
-            savedBrightness = nil
-        }
-    }
+private struct ListenScrollTop: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
