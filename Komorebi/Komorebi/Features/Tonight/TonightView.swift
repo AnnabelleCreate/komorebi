@@ -424,7 +424,7 @@ struct MiniPlayer: View {
             let playing = isCurrent && player.isPlaying
             if playing || (position > 5 && position < duration - 5) {
                 HStack(spacing: 12) {
-                    StoryCover(story: story).frame(width: 32)
+                    StoryCover(story: story).frame(width: 30)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(story.title).font(KFont.medium(16)).foregroundStyle(Palette.text).lineLimit(1)
                         Text("\(playing ? "Now playing" : "Paused") · \(max(0, duration - position).playbackTime) left")
@@ -444,17 +444,20 @@ struct MiniPlayer: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(playing ? "Pause \(story.title)" : "Resume \(story.title)")
                 }
-                .padding(.leading, 10)
-                .padding(.trailing, 4)
-                .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.cardRaised))
+                // Room above and below the cover and words, and the same width as the cards above it.
+                .padding(.leading, 12)
+                .padding(.trailing, 8)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
+                .frame(minHeight: 68)
+                .kCard(radius: 16)
                 .overlay(alignment: .bottom) {
                     GeometryReader { geo in
                         Capsule().fill(Palette.gold).frame(width: geo.size.width * min(1, position / max(1, duration)), height: 2)
                     }
                     .frame(height: 2)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 3)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 5)
                     .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -465,8 +468,9 @@ struct MiniPlayer: View {
                 })
                 .accessibilityElement(children: .contain)
                 .accessibilityAction(named: "Open player") { router.open(.listen(story.id)) }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 6)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .transition(.opacity)
             }

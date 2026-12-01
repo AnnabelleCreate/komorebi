@@ -33,7 +33,7 @@ function MiniPlayer(host) {
     const k = st ? st.story.id + (st.playing ? ":on" : ":off") : "";
     if (k !== key) {
       key = k;
-      host.innerHTML = st ? `<div class="mini" role="button" tabindex="0" data-id="${st.story.id}" aria-label="Open player: ${esc(st.story.title)}">
+      host.innerHTML = st ? `<div class="mbar" role="button" tabindex="0" data-id="${st.story.id}" aria-label="Open player: ${esc(st.story.title)}">
         <img src="img/cover-${st.story.id}.png" alt="" draggable="false">
         <div class="col grow" style="min-width:0;gap:1px"><div class="md f16 c1 one">${esc(st.story.title)}</div><div class="bd f13 c2 one"><span>${st.playing ? "Now playing" : "Paused"}</span> · <span class="mleft"></span> left</div></div>
         <button class="ib" data-mini="toggle" aria-label="${st.playing ? "Pause" : "Resume"} ${esc(st.story.title)}">${icon(st.playing ? "pause.fill" : "play.fill", 20)}</button>
@@ -43,9 +43,9 @@ function MiniPlayer(host) {
     host.querySelector(".mleft").textContent = playbackTime(Math.max(0, st.dur - st.pos));
     host.querySelector(".np-bar i").style.width = Math.min(100, st.pos / Math.max(1, st.dur) * 100) + "%";
   }
-  const open = () => { const m = host.querySelector(".mini"); if (m) Router.open({ type: "listen", id: m.dataset.id }); };
+  const open = () => { const m = host.querySelector(".mbar"); if (m) Router.open({ type: "listen", id: m.dataset.id }); };
   host.addEventListener("click", e => {
-    const m = e.target.closest(".mini"); if (!m) return;
+    const m = e.target.closest(".mbar"); if (!m) return;
     if (e.target.closest("[data-mini=toggle]")) {
       const s = Library.story(m.dataset.id);
       if (!Narration.story || Narration.story.id !== s.id) Narration.load(s);
@@ -53,7 +53,7 @@ function MiniPlayer(host) {
     }
     open();
   });
-  host.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("mini")) { e.preventDefault(); open(); } });
+  host.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("mbar")) { e.preventDefault(); open(); } });
   let y0 = null;
   host.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
   host.addEventListener("touchend", e => { if (y0 !== null && y0 - e.changedTouches[0].clientY > 30) open(); y0 = null; });
