@@ -26,13 +26,37 @@ enum Motion {
 // MARK: - Text size
 
 struct AppTextSize: ViewModifier {
-    var choice: TextSizeChoice
+    /// Slider stop, 0…4 (AppTextStep). 0 follows the phone's own text size.
+    var step: Int
     func body(content: Content) -> some View {
-        switch choice {
-        case .standard: content
-        case .large: content.dynamicTypeSize(.xLarge ... .accessibility3)
-        case .larger: content.dynamicTypeSize(.xxxLarge ... .accessibility5)
+        switch step {
+        case ...0: content
+        case 1: content.dynamicTypeSize(.xLarge ... .accessibility3)
+        case 2: content.dynamicTypeSize(.xxLarge ... .accessibility4)
+        case 3: content.dynamicTypeSize(.xxxLarge ... .accessibility5)
+        default: content.dynamicTypeSize(.accessibility1 ... .accessibility5)
         }
+    }
+}
+
+/// The text size slider used in Settings and onboarding: a small "A", five stops, a large "A".
+struct TextSizeSlider: View {
+    @Binding var step: Int
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("A").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text2).accessibilityHidden(true)
+            Slider(value: Binding(get: { Double(step) },
+                                  set: { v in
+                                      let new = Int(v.rounded())
+                                      if new != step { step = new; Haptics.shared.selection() }
+                                  }),
+                   in: Double(AppTextStep.range.lowerBound)...Double(AppTextStep.range.upperBound), step: 1)
+                .tint(Palette.gold)
+                .accessibilityLabel("Text size")
+                .accessibilityValue(["Standard", "Large", "Larger", "Extra large", "Largest"][min(max(step, 0), 4)])
+            Text("A").font(.system(size: 24, weight: .medium)).foregroundStyle(Palette.text2).accessibilityHidden(true)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 

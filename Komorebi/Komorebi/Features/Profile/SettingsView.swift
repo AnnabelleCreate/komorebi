@@ -33,13 +33,11 @@ struct SettingsView: View {
 
                 // MARK: Accessibility
                 Text("Accessibility").font(KFont.heading(20)).foregroundStyle(Palette.text).padding(.top, 10).accessibilityAddTraits(.isHeader)
-                Text("Applies to every activity: stories, the sand garden and the lantern.").font(KFont.body(14)).foregroundStyle(Palette.text2)
 
-                SectionLabel(text: "Seeing")
                 SettingsGroup {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Text size").font(KFont.body(16)).foregroundStyle(Palette.text)
-                        PillPicker(options: TextSizeChoice.allCases.map { ($0, $0.label) }, selection: $store.state.textSize, label: "Text size")
+                        TextSizeSlider(step: $store.state.textStep)
                     }
                     .padding(16)
                     RowDivider()
@@ -65,7 +63,6 @@ struct SettingsView: View {
                     .padding(16)
                 }
 
-                SectionLabel(text: "Touch").padding(.top, 6)
                 SettingsGroup {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Steady touch").font(KFont.body(16)).foregroundStyle(Palette.text)
@@ -84,7 +81,6 @@ struct SettingsView: View {
                     }
                 }
 
-                SectionLabel(text: "Hearing & feel").padding(.top, 6)
                 SettingsGroup {
                     SettingRow(title: "Gentle sounds", detail: "Soft taps, page turns, chimes") {
                         Toggle("", isOn: $store.state.settings.gentleSounds).labelsHidden().tint(Palette.gold).accessibilityLabel("Gentle sounds")

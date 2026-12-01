@@ -10,6 +10,7 @@
     <div id="app">
       <div class="tabs" id="tabs" hidden>
         <div class="tabpanes"><div class="tabpane on" id="pane-tonight"></div><div class="tabpane" id="pane-kits"></div><div class="tabpane" id="pane-profile"></div></div>
+        <div class="mini-wrap" id="mini"></div>
         <nav class="tabbar" role="tablist" aria-label="Komorebi">
           <button role="tab" data-tab="tonight" aria-selected="true"><span class="ic">${icon("house")}</span>Tonight</button>
           <button role="tab" data-tab="kits" aria-selected="false"><span class="ic">${icon("shippingbox")}</span>Kits</button>
@@ -59,7 +60,7 @@
   Store.on(applySettings);
   systemReduce.addEventListener && systemReduce.addEventListener("change", applySettings);
   if (Store.recovered) toast("Komorebi couldn’t read its saved data, so it started fresh. A backup was kept in this browser.");
-  Widgets.start($("#panel"));
+  MiniPlayer($("#mini"));
 
   // Deep links: index.html#open/garden, #listen/yuki-onna, #kits …
   const hash = location.hash.replace(/^#\/?/, "");

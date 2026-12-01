@@ -8,7 +8,7 @@ struct OnboardingView: View {
 
     @State private var step = 0
     @State private var name = ""
-    @State private var textSize: TextSizeChoice = .standard
+    @State private var textStep: Int = AppTextStep.standard
     @State private var wantsPrompt = true
     @State private var eveningTime = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: Date()) ?? Date()
     @FocusState private var nameFocused: Bool
@@ -51,7 +51,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 16)
         }
         .background(Palette.background.ignoresSafeArea())
-        .dynamicTypeSize(textSize == .standard ? .large ... .accessibility5 : (textSize == .large ? .xLarge ... .accessibility5 : .xxxLarge ... .accessibility5))
+        .modifier(AppTextSize(step: textStep))
     }
 
     private var welcome: some View {
@@ -97,27 +97,10 @@ struct OnboardingView: View {
             Spacer()
             Text("How big should text be?").font(KFont.title(28)).foregroundStyle(Palette.text)
             Text("You can change this anytime in Settings.").font(KFont.body(16)).foregroundStyle(Palette.text2)
-            VStack(spacing: 10) {
-                ForEach(TextSizeChoice.allCases) { choice in
-                    Button {
-                        textSize = choice
-                        Haptics.shared.selection()
-                    } label: {
-                        HStack {
-                            Text(choice.label).font(KFont.medium(16))
-                            Spacer()
-                            Image(systemName: textSize == choice ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(textSize == choice ? Palette.gold : Palette.outlineStrong)
-                        }
-                        .foregroundStyle(Palette.text)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 56)
-                        .kCard(radius: 14)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(textSize == choice ? .isSelected : [])
-                }
-            }
+            TextSizeSlider(step: $textStep)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .kCard(radius: 14)
             Text("“Only let me make my life simple and straight, like a flute of reed.”")
                 .font(KFont.reading(18, serif: true)).foregroundStyle(Palette.text2)
                 .padding(.top, 6)
@@ -166,7 +149,7 @@ struct OnboardingView: View {
     private func finish(skipped: Bool) {
         var state = store.state
         state.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        state.textSize = textSize
+        state.textStep = textStep
         if !skipped {
             let parts = Calendar.current.dateComponents([.hour, .minute], from: eveningTime)
             state.evening.startMinutes = (parts.hour ?? 20) * 60 + (parts.minute ?? 0)

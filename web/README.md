@@ -11,7 +11,7 @@ The web version of the Komorebi app in `Komorebi/` (SwiftUI). It mirrors the Xco
 | `js/reader.js` | `ReaderView` (pages, read-along, bookmark, comfort sheet) and `ListenView` (sleep timer, still awake, screen off) |
 | `js/lantern.js` | `LanternView` + `BreathDetector` (microphone loudness only, nothing recorded) |
 | `js/garden.js` | `GardenEngine` + `GardenController` + `GardenView` (saved garden, steady touch, one-tap raking) |
-| `js/widgets.js` | `KomorebiWidgets` (go-to widget, story widget, Lock Screen, Live Activity), shown beside the phone on wide screens |
+| — | `KomorebiWidgets` (go-to widget, story widget, Lock Screen, Live Activity): iPhone only, not in the web beta |
 | `css/app.css` | `Palette`, `KFont` and the shared components |
 
 Everything a person does is saved in this browser's `localStorage` (like the app's on-device save). Lantern thoughts are never saved.

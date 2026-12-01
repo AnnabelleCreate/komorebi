@@ -50,7 +50,7 @@ struct RootView: View {
             ready = true
         }
         .environment(\.komorebiReduceMotion, reduce)
-        .modifier(AppTextSize(choice: store.state.textSize))
+        .modifier(AppTextSize(step: store.state.textStep))
         .fullScreenCover(item: $router.activity) { route in
             ActivityHost(route: route)
                 .loadingHost()
@@ -59,7 +59,7 @@ struct RootView: View {
                 .environment(NarrationPlayer.shared)
                 .environment(PromptScheduler.shared)
                 .environment(\.komorebiReduceMotion, reduce)
-                .modifier(AppTextSize(choice: store.state.textSize))
+                .modifier(AppTextSize(step: store.state.textStep))
                 .preferredColorScheme(.dark)
         }
         .onAppear {
@@ -124,6 +124,8 @@ struct MainTabView: View {
                     .toolbar(.hidden, for: .tabBar)
                     .tag(AppTab.profile)
             }
+            // Like a music app: what's playing (or paused partway) sits just above the tab bar on every tab.
+            MiniPlayer()
             KomorebiTabBar(selection: $router.tab)
         }
         .onChange(of: router.tab) { _, _ in Haptics.shared.selection() }

@@ -91,8 +91,6 @@ struct TonightView: View {
 
                 ScreenTitle(title: greeting, subtitle: store.state.name.isEmpty ? "Here’s something for tonight." : "Here’s something for tonight, \(store.state.name).")
 
-                NowPlayingCard()
-
                 if let goTo {
                     GoToCard(item: goTo)
                 }
@@ -409,8 +407,9 @@ struct SmallActivityCard: View {
     }
 }
 
-/// Shown on Tonight while a story is playing, or paused partway (even after closing the app).
-struct NowPlayingCard: View {
+/// The mini player above the tab bar, like a music app: shown on every tab while a story is playing, or paused
+/// partway (even after closing the app). Tap it, or swipe it up, to open the Listening screen.
+struct MiniPlayer: View {
     @Environment(NarrationPlayer.self) private var player
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
@@ -425,44 +424,51 @@ struct NowPlayingCard: View {
             let playing = isCurrent && player.isPlaying
             if playing || (position > 5 && position < duration - 5) {
                 HStack(spacing: 12) {
-                    StoryCover(story: story).frame(width: 38)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(playing ? "Now playing" : "Paused").font(KFont.medium(14, relativeTo: .caption)).foregroundStyle(Palette.gold)
-                        Text(story.title).font(KFont.heading(20)).foregroundStyle(Palette.text).lineLimit(1)
-                        Text("\(max(0, duration - position).playbackTime) left").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    StoryCover(story: story).frame(width: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(story.title).font(KFont.medium(16)).foregroundStyle(Palette.text).lineLimit(1)
+                        Text("\(playing ? "Now playing" : "Paused") · \(max(0, duration - position).playbackTime) left")
+                            .font(KFont.body(13, relativeTo: .caption)).foregroundStyle(Palette.text2).lineLimit(1)
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                     Button {
                         if !isCurrent { player.load(story) }
                         player.toggle()
                     } label: {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(Palette.background)
-                            .frame(width: 48, height: 48)
-                            .background(Circle().fill(Palette.gold))
+                            .foregroundStyle(Palette.text)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(playing ? "Pause \(story.title)" : "Resume \(story.title)")
                 }
-                .padding(12)
-                .kCard(radius: 16)
+                .padding(.leading, 10)
+                .padding(.trailing, 4)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.cardRaised))
                 .overlay(alignment: .bottom) {
                     GeometryReader { geo in
-                        Capsule().fill(Palette.gold).frame(width: geo.size.width * min(1, position / max(1, duration)), height: 3)
+                        Capsule().fill(Palette.gold).frame(width: geo.size.width * min(1, position / max(1, duration)), height: 2)
                     }
-                    .frame(height: 3)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 1)
+                    .frame(height: 2)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 3)
                     .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { router.open(.listen(story.id)) }
                 .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
-                    // Swipe up on the card to open the player.
+                    // Swipe up on the bar to open the player.
                     if value.translation.height < -30 { router.open(.listen(story.id)) }
                 })
+                .accessibilityElement(children: .contain)
                 .accessibilityAction(named: "Open player") { router.open(.listen(story.id)) }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .transition(.opacity)
             }
         }
     }

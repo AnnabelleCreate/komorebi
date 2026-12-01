@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Listening, laid out like the Figma prototype: cover, scrubber, controls, "Stop playing" sleep timer and
-/// "Still awake? Add time". Swipe down anywhere to go back to the reader.
+/// "Still awake? Add time". Swipe down anywhere to go back to the reader, or tap Home to go to Tonight.
 struct ListenView: View {
     var story: Story
     @Environment(NarrationPlayer.self) private var player
@@ -111,12 +111,35 @@ struct ListenView: View {
             }
     }
 
+    /// "Listening" in the middle; Home on the left closes the player and goes to Tonight (the story keeps
+    /// playing in the mini player). Swiping down still goes back to the reader.
     private var header: some View {
-        Text("Listening").font(KFont.heading(20)).foregroundStyle(Palette.text)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.vertical, 4)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityHint("Swipe down to go back to reading")
+        ZStack {
+            Text("Listening").font(KFont.heading(20)).foregroundStyle(Palette.text)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint("Swipe down to go back to reading")
+            HStack {
+                Button(action: goHome) {
+                    Image(systemName: "house")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Palette.text)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Home")
+                Spacer()
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+
+    private func goHome() {
+        Haptics.shared.tap()
+        router.tab = .tonight
+        router.activity = nil
     }
 
     private var scrubber: some View {

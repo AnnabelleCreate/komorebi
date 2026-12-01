@@ -13,19 +13,51 @@ function featuredSuggestion() {
   if (c.length) return { item: activityItem(c[day % c.length].id), eyebrow: "For tonight" };
   return { item: activityItem(goTo === "lantern" ? "garden" : "lantern"), eyebrow: "For tonight" };
 }
-function nowPlayingHTML() {
-  const story = Narration.story || Library.story(Store.state.lastListenedID);
-  if (!story) return "";
-  const cur = Narration.story && Narration.story.id === story.id;
-  const pos = cur ? Narration.elapsed : (Store.state.audioPositions[story.id] || 0);
-  const dur = cur && Narration.duration > 0 ? Narration.duration : story.audioSeconds;
-  const playing = cur && Narration.isPlaying;
-  if (!(playing || (pos > 5 && pos < dur - 5))) return "";
-  return `<div class="card r16 row g12 p12" style="position:relative;cursor:pointer" data-act="npOpen" data-id="${story.id}" role="button" aria-label="Open player">
-    <img src="img/cover-${story.id}.png" alt="" style="width:38px;border-radius:2px 5px 5px 2px">
-    <div class="col g2 grow"><div class="md f14 cg">${playing ? "Now playing" : "Paused"}</div><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f14 c2">${playbackTime(Math.max(0, dur - pos))} left</div></div>
-    <button class="playbig" style="width:48px;height:48px" data-act="npToggle" data-id="${story.id}" aria-label="${playing ? "Pause" : "Resume"} ${esc(story.title)}">${icon(playing ? "pause.fill" : "play.fill", 20)}</button>
-    <div class="np-bar" aria-hidden="true"><i style="width:${Math.min(100, pos / Math.max(1, dur) * 100)}%"></i></div></div>`;
+/* The mini player above the tab bar (MiniPlayer in TonightView.swift), like a music app: on every tab while a
+   story is playing or paused partway. Tap it (or swipe it up) to open Listening; the button plays or pauses.
+   The markup is only rebuilt when the story or play state changes, so a tap always lands; the time left and
+   the progress line are patched in place. */
+function MiniPlayer(host) {
+  let key = "";
+  function state() {
+    const story = Narration.story || Library.story(Store.state.lastListenedID);
+    if (!story) return null;
+    const cur = !!(Narration.story && Narration.story.id === story.id);
+    const pos = cur ? Narration.elapsed : (Store.state.audioPositions[story.id] || 0);
+    const dur = cur && Narration.duration > 0 ? Narration.duration : story.audioSeconds;
+    const playing = cur && Narration.isPlaying;
+    return playing || (pos > 5 && pos < dur - 5) ? { story, cur, pos, dur, playing } : null;
+  }
+  function update() {
+    const st = state();
+    const k = st ? st.story.id + (st.playing ? ":on" : ":off") : "";
+    if (k !== key) {
+      key = k;
+      host.innerHTML = st ? `<div class="mini" role="button" tabindex="0" data-id="${st.story.id}" aria-label="Open player: ${esc(st.story.title)}">
+        <img src="img/cover-${st.story.id}.png" alt="" draggable="false">
+        <div class="col grow" style="min-width:0;gap:1px"><div class="md f16 c1 one">${esc(st.story.title)}</div><div class="bd f13 c2 one"><span>${st.playing ? "Now playing" : "Paused"}</span> · <span class="mleft"></span> left</div></div>
+        <button class="ib" data-mini="toggle" aria-label="${st.playing ? "Pause" : "Resume"} ${esc(st.story.title)}">${icon(st.playing ? "pause.fill" : "play.fill", 20)}</button>
+        <div class="np-bar" aria-hidden="true"><i></i></div></div>` : "";
+    }
+    if (!st) return;
+    host.querySelector(".mleft").textContent = playbackTime(Math.max(0, st.dur - st.pos));
+    host.querySelector(".np-bar i").style.width = Math.min(100, st.pos / Math.max(1, st.dur) * 100) + "%";
+  }
+  const open = () => { const m = host.querySelector(".mini"); if (m) Router.open({ type: "listen", id: m.dataset.id }); };
+  host.addEventListener("click", e => {
+    const m = e.target.closest(".mini"); if (!m) return;
+    if (e.target.closest("[data-mini=toggle]")) {
+      const s = Library.story(m.dataset.id);
+      if (!Narration.story || Narration.story.id !== s.id) Narration.load(s);
+      Narration.toggle(); Haptics.tap(); return;
+    }
+    open();
+  });
+  host.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("mini")) { e.preventDefault(); open(); } });
+  let y0 = null;
+  host.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
+  host.addEventListener("touchend", e => { if (y0 !== null && y0 - e.changedTouches[0].clientY > 30) open(); y0 = null; });
+  Narration.on(update); Store.on(update); update();
 }
 function smallCard(item) {
   const fav = Store.isFavorite(item.id);
@@ -44,7 +76,6 @@ function TonightScreen() {
       return `<div class="sc pad-top"><div class="col g24 px16" style="padding-bottom:24px">
         <div class="row between" style="padding-top:16px"><h2 class="ttl f20">komorebi</h2><button class="cib" data-act="sound" aria-label="${soundOn ? "Sounds on" : "Sounds off"}">${icon(soundOn ? "speaker.wave.2" : "speaker.slash")}</button></div>
         ${screenTitle(greeting(), s.name ? `Here’s something for tonight, ${s.name}.` : "Here’s something for tonight.")}
-        <div id="np" style="display:contents">${nowPlayingHTML()}</div>
         ${goTo ? `<button class="card r16 row g14 p12" style="text-align:left" data-act="openItem" data-id="${goTo.id}" aria-label="Your go-to: ${esc(goTo.title)}. ${esc(goTo.shortLine)}">
           <div class="art" style="width:64px;height:64px;border-radius:12px;flex-shrink:0"><img src="${goTo.art}" alt=""></div>
           <div class="col g3 grow"><div class="row g5 cg md f12" style="letter-spacing:.12em">${icon("star.fill", 12)}YOUR GO-TO</div><div class="ttl f20 one">${esc(goTo.title)}</div><div class="bd f14 c2 one">${esc(goTo.shortLine)}</div></div>
@@ -108,11 +139,8 @@ function TonightScreen() {
       kits() { Nav.selectTab("kits"); },
       coll(b) { sc.collection = b.dataset.id; sc.selected = null; Haptics.selection(); renderScreen(sc); },
       book(b) { Nav.push(BookDetailScreen(b.dataset.id)); },
-      npOpen(b, e) { if (e.target.closest("[data-act=npToggle]")) return; Router.open({ type: "listen", id: b.dataset.id }); },
-      npToggle(b) { const s = Library.story(b.dataset.id); if (!Narration.story || Narration.story.id !== s.id) Narration.load(s); Narration.toggle(); },
     },
   };
-  Narration.on(() => { const np = sc.el && sc.el.querySelector("#np"); if (np) np.innerHTML = nowPlayingHTML(); });
   return sc;
 }
 
@@ -436,7 +464,7 @@ function ProfileScreen() {
     favorites() {
       const items = Store.state.favorites.map(activityItem).filter(Boolean);
       if (!items.length) return emptyState("heart", "No favorites yet", "Tap the heart on any activity or story to keep it here.", "Browse activities", "browse");
-      return `<div class="col g10"><p class="bd f14 c2 lh">Tap the star to make one your go-to. It sits at the top of Tonight, and your widget opens it.</p>${items.map(item => {
+      return `<div class="col g10"><p class="bd f14 c2 lh">Tap the star to make one your go-to. It sits at the top of Tonight.</p>${items.map(item => {
         const go = Store.state.goTo === item.id;
         return `<div class="card p16" style="position:relative;cursor:pointer;${go ? "box-shadow:inset 0 0 0 1.5px rgba(246,206,135,.7)" : ""}" data-act="openFav" data-id="${item.id}">
           <div class="row g16 top"><div class="art" style="width:80px;height:109px;border-radius:4px;flex-shrink:0"><img src="${item.art}" alt=""></div>
@@ -486,12 +514,10 @@ function SettingsScreen() {
     navTitle: "Settings", large: true,
     render() {
       const s = Store.state, ev = s.evening, st = s.settings, perm = Prompts.permission;
-      const favs = s.favorites.map(activityItem).filter(Boolean), goTo = s.goTo && activityItem(s.goTo);
-      const pick = (key, title, detail) => srow(title, detail, s.widgetActivity === key ? `<span class="cg">${icon("checkmark")}</span>` : "", "widget" + (key ? ":" + key : ""));
       return `<div class="sc"><div class="col g14 px16" style="padding-bottom:30px">
         <h2 class="ttl f20">Notification Preferences</h2>
-        <p class="bd f14 c2 lh">Choose your wind-down time. During it, the Komorebi widget suggests your go-to activity, and you can get one quiet notification. Never streaks.</p>
-        ${perm === "denied" && ev.isOn && ev.style === "notification" ? `<div class="row g10 top p12" style="border-radius:12px;background:rgba(226,142,120,.12)"><span class="cw">${icon("bell.slash", 20)}</span><span class="bd f14 c1 lh">Notifications are off for Komorebi in this browser. The widget still follows your schedule.</span></div>` : ""}
+        <p class="bd f14 c2 lh">Choose your wind-down time. When it starts, you can get one quiet notification suggesting your go-to activity. Never streaks.</p>
+        ${perm === "denied" && ev.isOn && ev.style === "notification" ? `<div class="row g10 top p12" style="border-radius:12px;background:rgba(226,142,120,.12)"><span class="cw">${icon("bell.slash", 20)}</span><span class="bd f14 c1 lh">Notifications are off for Komorebi in this browser.</span></div>` : ""}
         <div class="col g12">
           ${group(srow("Scheduled", null, toggle("evOn", ev.isOn, "Scheduled")))}
           <div class="col g12" style="${ev.isOn ? "" : "opacity:.45;pointer-events:none"}">
@@ -503,23 +529,14 @@ function SettingsScreen() {
           </div>
         </div>
 
-        <h2 class="ttl f20" style="padding-top:10px">Widget</h2>
-        <p class="bd f14 c2 lh">Tap the widget on your Home Screen or Lock Screen to go straight to this activity.</p>
-        ${group(pick(null, "My go-to", goTo ? goTo.title : "Choose one in Profile → Favorites") + favs.map(f => `<div class="divider"></div>${pick(f.id, f.title, f.shortLine)}`).join(""))}
-        ${favs.length ? "" : `<p class="bd f14 c3">Add favorites with the heart on any activity or story to choose them here.</p>`}
-
         <h2 class="ttl f20" style="padding-top:10px">Accessibility</h2>
-        <p class="bd f14 c2">Applies to every activity: stories, the sand garden and the lantern.</p>
-        <div class="seclabel">Seeing</div>
-        ${group(`<div class="col g10 p16"><span class="bd f16 c1">Text size</span>${pill("textSize", [["standard", "Standard"], ["large", "Large"], ["larger", "Larger"]], s.textSize, "Text size")}</div><div class="divider"></div>
+        ${group(`<div class="col g10 p16"><span class="bd f16 c1">Text size</span>${textSizeSlider("tSize", s.textStep)}</div><div class="divider"></div>
           <div class="col g10 p16"><span class="bd f16 c1">Activity light</span><span class="bd f14 c2">Dark sand for night, or lighter sand</span>${pill("light", [["night", "Night"], ["bright", "Bright"], ["matchPhone", "Match phone"]], st.gardenLight, "Activity light")}</div><div class="divider"></div>
           <div class="col g8 p16"><span class="bd f16 c1">Warm screen</span><span class="bd f14 c2">An amber tint everywhere outside the reader, which has its own</span>${slider("warm", st.warmScreen, "Warm screen")}</div><div class="divider"></div>
           <div class="col g10 p16"><span class="bd f16 c1">Reduce motion</span><span class="bd f14 c2">Soft fades instead of sliding, zooming or spinning</span>${pill("motion", [["followPhone", "Match phone"], ["on", "On"], ["off", "Off"]], st.reduceMotion, "Reduce motion")}</div>`)}
-        <div class="seclabel" style="padding-top:6px">Touch</div>
         ${group(`<div class="col g10 p16"><span class="bd f16 c1">Steady touch</span><span class="bd f14 c2 lh">Smooths shaky or tremoring hands wherever you draw, trace or rake. Steadiest is on by default, so nobody has to ask for it.</span>${pill("steady", [["off", "Off"], ["gentle", "Gentle"], ["strong", "Strong"], ["steadiest", "Steadiest"]], st.steady, "Steady touch")}</div><div class="divider"></div>
           ${srow("One-tap raking", "Buttons in the sand garden that rake lines and rings for you. Helpful with VoiceOver or Switch Control.", toggle("oneTap", st.oneTapRaking, "One-tap raking"))}<div class="divider"></div>
           ${srow("Tap instead of hold", "Any press-and-hold, like releasing a lantern, becomes a single tap", toggle("tapHold", st.tapInsteadOfHold, "Tap instead of hold"))}`)}
-        <div class="seclabel" style="padding-top:6px">Hearing &amp; feel</div>
         ${group(`${srow("Gentle sounds", "Soft taps, page turns, chimes", toggle("gentle", st.gentleSounds, "Gentle sounds"))}<div class="divider"></div>
           ${srow("Ambience", "Water, wind and sand in activities", toggle("amb", st.ambience, "Ambience"))}<div class="divider"></div>
           <div class="srow"><span class="bd f16 c1 grow">Volume</span><div style="width:150px">${slider("vol", st.volume, "Volume")}</div></div><div class="divider"></div>
@@ -537,6 +554,7 @@ function SettingsScreen() {
       </div></div>`;
     },
     mounted(el) {
+      bindTextSize(el, "tSize", v => Store.update(s => { s.textStep = v; }, true));
       bindRange(el, "warm", v => Store.update(s => { s.settings.warmScreen = v; }, true));
       bindRange(el, "vol", v => Store.update(s => { s.settings.volume = v; }, true), () => Sound.play("tap"));
       const t1 = el.querySelector("#evFrom"), t2 = el.querySelector("#evUntil");
@@ -549,7 +567,6 @@ function SettingsScreen() {
       day(b) { const n = +b.dataset.v; Store.update(s => { const d = s.evening.customDays; const i = d.indexOf(n); i >= 0 ? d.splice(i, 1) : d.push(n); }); Haptics.selection(); },
       evNote() { const on = Store.state.evening.style !== "notification"; Store.update(s => { s.evening.style = on ? "notification" : "widget"; }); if (on && Prompts.permission === "notDetermined") Prompts.request(); },
       preview() { if (Prompts.permission === "allowed") Prompts.sendPreview(); else Prompts.request(ok => ok ? Prompts.sendPreview() : toast("Notifications are off for Komorebi in this browser.")); },
-      textSize(b) { Store.update(s => { s.textSize = b.dataset.v; }); Haptics.selection(); Sound.play("tap", 0.6); },
       light(b) { Store.update(s => { s.settings.gardenLight = b.dataset.v; }); Sound.play("tap", 0.6); },
       motion(b) { Store.update(s => { s.settings.reduceMotion = b.dataset.v; }); Sound.play("tap", 0.6); },
       steady(b) { Store.update(s => { s.settings.steady = b.dataset.v; }); Sound.play("tap", 0.6); },
@@ -567,8 +584,6 @@ function SettingsScreen() {
       },
     },
   };
-  const origClick = sc.actions;
-  sc.actions = new Proxy(origClick, { get(t, name) { if (typeof name === "string" && name.startsWith("widget")) { const key = name.split(":")[1] || null; return () => { Store.update(s => { s.widgetActivity = key; }); Haptics.selection(); }; } return t[name]; } });
   return sc;
 }
 function AboutScreen() {
@@ -587,7 +602,7 @@ function AboutScreen() {
 
 /* ================= Onboarding (OnboardingView.swift) ================= */
 function OnboardingScreen(done) {
-  const o = { step: 0, name: "", textSize: "standard", wantsPrompt: true, time: "20:00" };
+  const o = { step: 0, name: "", textStep: 0, wantsPrompt: true, time: "20:00" };
   const sc = {
     static: true,
     render() {
@@ -598,7 +613,7 @@ function OnboardingScreen(done) {
         : st === 1 ? `<div class="col g18" style="justify-content:center;flex:1;padding-bottom:20%"><h1 class="ttl f28">What should we call you?</h1><p class="bd f16 c2">Only used to greet you. It stays on this phone.</p>
           <input id="obName" class="card r14 bd f18" style="min-height:54px;padding:0 16px;outline:none;color:var(--text)" placeholder="Your first name" autocomplete="given-name" maxlength="30" value="${esc(o.name)}" aria-label="Your first name"></div>`
         : st === 2 ? `<div class="col g18" style="justify-content:center;flex:1;padding-bottom:12%"><h1 class="ttl f28">How big should text be?</h1><p class="bd f16 c2">You can change this anytime in Settings.</p>
-          <div class="col g10">${[["standard", "Standard"], ["large", "Large"], ["larger", "Larger"]].map(([v, l]) => `<button class="card r14 row between px16" style="min-height:56px" data-act="size" data-v="${v}" aria-pressed="${o.textSize === v}"><span class="md f16 c1">${l}</span><span style="color:${o.textSize === v ? "var(--gold)" : "var(--outline2)"}">${icon(o.textSize === v ? "checkmark.circle.fill" : "circle", 22)}</span></button>`).join("")}</div>
+          <div class="card r14 col px16" style="min-height:56px;justify-content:center">${textSizeSlider("obSize", o.textStep)}</div>
           <p class="c2" style="font:400 calc(18px*var(--t))/1.5 var(--serif);padding-top:6px">“Only let me make my life simple and straight, like a flute of reed.”</p></div>`
         : `<div class="col g18" style="justify-content:center;flex:1;padding-bottom:12%"><h1 class="ttl f28">When do your evenings wind down?</h1><p class="bd f16 c2 lh">Komorebi can send one quiet suggestion around then. Never streaks, never reminders to come back.</p>
           <div class="card r14 col"><div class="srow"><span class="bd f16 c1 grow">Send me a gentle evening prompt</span>${toggle("want", o.wantsPrompt, "Send me a gentle evening prompt")}</div><div class="divider"></div>
@@ -611,19 +626,19 @@ function OnboardingScreen(done) {
     mounted(el) {
       const n = el.querySelector("#obName"); if (n) { n.addEventListener("input", () => { o.name = n.value; }); n.addEventListener("keydown", e => { if (e.key === "Enter") sc.actions.next(); }); setTimeout(() => n.focus(), 300); }
       const t = el.querySelector("#obTime"); if (t) t.addEventListener("change", () => { o.time = t.value || o.time; });
-      el.style.setProperty("--t", { standard: 1, large: 1.12, larger: 1.25 }[o.textSize]);
+      el.style.setProperty("--t", textScale(o.textStep));
+      bindTextSize(el, "obSize", v => { o.textStep = v; el.style.setProperty("--t", textScale(v)); });
     },
     actions: {
       back() { o.step--; renderScreen(sc); },
       next() { Haptics.tap(); if (o.step < 3) { o.step++; renderScreen(sc); } else finish(false); },
       skip() { finish(true); },
-      size(b) { o.textSize = b.dataset.v; Haptics.selection(); renderScreen(sc); },
       want(b) { o.wantsPrompt = !o.wantsPrompt; renderScreen(sc); },
     },
   };
   function finish(skipped) {
     Store.update(s => {
-      s.name = o.name.trim(); s.textSize = o.textSize;
+      s.name = o.name.trim(); s.textStep = o.textStep;
       if (!skipped) { const [h, m] = o.time.split(":").map(Number); s.evening.startMinutes = h * 60 + m; s.evening.endMinutes = (s.evening.startMinutes + 120) % 1440; s.evening.isOn = o.wantsPrompt; s.evening.style = "notification"; }
       s.onboarded = true;
     });

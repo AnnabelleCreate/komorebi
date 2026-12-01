@@ -2,14 +2,21 @@ import Foundation
 
 // MARK: - Settings
 
-enum TextSizeChoice: String, Codable, CaseIterable, Identifiable {
+/// App-wide text size: a slider with five stops, 0 (the phone's own size) to 4 (largest).
+/// Applied with AppTextSize as a Dynamic Type range, so every screen grows together.
+enum AppTextStep {
+    static let range = 0...4
+    static let standard = 0
+}
+
+/// The old three-choice picker. Only read from earlier saves, then turned into a slider stop.
+enum TextSizeChoice: String, Codable {
     case standard, large, larger
-    var id: String { rawValue }
-    var label: String {
+    var step: Int {
         switch self {
-        case .standard: return "Standard"
-        case .large: return "Large"
-        case .larger: return "Larger"
+        case .standard: return 0
+        case .large: return 1
+        case .larger: return 3
         }
     }
 }
@@ -233,7 +240,8 @@ struct AppState: Codable, Equatable {
     var schemaVersion = 1
     var onboarded = false
     var name = ""
-    var textSize: TextSizeChoice = .standard
+    /// Text size slider stop (see AppTextStep).
+    var textStep: Int = AppTextStep.standard
     var settings = AppSettings()
     var comfort = ReadingComfort()
     var evening = PromptSchedule.eveningDefault
@@ -266,7 +274,13 @@ struct AppState: Codable, Equatable {
         schemaVersion = (try? c.decode(Int.self, forKey: .schemaVersion)) ?? d.schemaVersion
         onboarded = (try? c.decode(Bool.self, forKey: .onboarded)) ?? d.onboarded
         name = (try? c.decode(String.self, forKey: .name)) ?? d.name
-        textSize = (try? c.decode(TextSizeChoice.self, forKey: .textSize)) ?? d.textSize
+        if let step = try? c.decode(Int.self, forKey: .textStep) {
+            textStep = min(max(step, AppTextStep.range.lowerBound), AppTextStep.range.upperBound)
+        } else {
+            // Saves from before the slider kept a choice under "textSize".
+            let legacy = try? decoder.container(keyedBy: LegacyKeys.self)
+            textStep = (try? legacy?.decode(TextSizeChoice.self, forKey: .textSize))?.step ?? d.textStep
+        }
         settings = (try? c.decode(AppSettings.self, forKey: .settings)) ?? d.settings
         comfort = (try? c.decode(ReadingComfort.self, forKey: .comfort)) ?? d.comfort
         evening = (try? c.decode(PromptSchedule.self, forKey: .evening)) ?? d.evening
@@ -284,4 +298,6 @@ struct AppState: Codable, Equatable {
         bookmarks = (try? c.decode([String: Int].self, forKey: .bookmarks)) ?? d.bookmarks
         night.isOn = false
     }
+
+    private enum LegacyKeys: String, CodingKey { case textSize }
 }

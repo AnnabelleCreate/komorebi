@@ -281,7 +281,9 @@ ACTIVITY_SCREENS.listen = route => {
     render() {
       return `<div class="col" style="height:100%;background:var(--bg);position:relative" id="lRoot">
         <div style="width:40px;height:5px;border-radius:3px;background:var(--outline2);margin:calc(var(--st) + 2px) auto 0" aria-hidden="true"></div>
-        <h2 class="ttl f20 center" style="padding:12px 16px 8px">Listening</h2>
+        <div class="row" style="position:relative;justify-content:center;min-height:52px;padding:4px 8px 0">
+          <button class="ib" data-act="home" aria-label="Home" style="position:absolute;left:8px;top:50%;transform:translateY(-50%)">${icon("house")}</button>
+          <h2 class="ttl f20 center">Listening</h2></div>
         <div class="sc" id="lScroll"><div class="col g20 px16" style="align-items:center;justify-content:center;min-height:100%;padding-top:12px;padding-bottom:12px">
           <img src="img/cover-${story.id}.png" alt="" draggable="false" style="height:220px;width:auto;aspect-ratio:600/870;border-radius:8px;background:var(--card)">
           <div class="col g6 center"><h1 class="ttl f28">${esc(story.title)}</h1><div class="bd f14 c2">${esc(story.author)} · LibriVox recording</div></div>
@@ -337,6 +339,8 @@ ACTIVITY_SCREENS.listen = route => {
     },
     actions: {
       close() { backToReader(); },
+      // Home: close the player and show Tonight; the story keeps playing in the mini player.
+      home() { Haptics.tap(); Nav.selectTab("tonight"); Router.close(); },
       back15() { Narration.skip(-15); }, fwd15() { Narration.skip(15); },
       play() { Narration.toggle(); Haptics.tap(); },
       rate() { const r = Narration.rate; Narration.setRate(r >= 1 ? 0.9 : r >= 0.89 ? 0.8 : 1); Haptics.selection(); },

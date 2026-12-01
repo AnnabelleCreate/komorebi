@@ -18,7 +18,7 @@ const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n
 const PRICE_CENTS = 1800;
 function defaultState() {
   return {
-    schemaVersion: 1, onboarded: false, name: "", textSize: "standard",
+    schemaVersion: 1, onboarded: false, name: "", textStep: 0,
     settings: { gentleSounds: true, ambience: true, volume: 0.7, haptics: true, gardenLight: "night", warmScreen: 0,
       reduceMotion: "followPhone", steady: "steadiest", oneTapRaking: false, tapInsteadOfHold: false },
     comfort: { size: 18.5, serif: true, warmth: 0.35 },
@@ -27,6 +27,23 @@ function defaultState() {
     lastStoryID: null, keptLines: [], goTo: "garden", widgetActivity: null, lastListenedID: null, bookmarks: {},
   };
 }
+/* App text size (AppTextStep / AppTextSize in Swift): a slider with five stops, 0 (standard) to 4 (largest).
+   Each stop scales every screen's text, like the Dynamic Type range the app applies. The old three-choice
+   picker (textSize: standard / large / larger) carries over. */
+const TEXT_SCALES = [1, 1.12, 1.18, 1.25, 1.34], TEXT_STEP_NAMES = ["Standard", "Large", "Larger", "Extra large", "Largest"];
+const OLD_TEXT_SIZES = { standard: 0, large: 1, larger: 3 };
+const textStepOf = v => clamp(Math.round(+v || 0), 0, TEXT_SCALES.length - 1);
+const textScale = v => TEXT_SCALES[textStepOf(v)];
+/* The slider used in Settings and onboarding: a small "A", five stops, a large "A". */
+const textSizeSlider = (id, step) => `<div class="row g12"><span class="c2" aria-hidden="true" style="font:500 14px/1 var(--body)">A</span><div style="flex:1;min-width:0;display:flex">${slider(id, textStepOf(step), "Text size", 0, TEXT_SCALES.length - 1, 1)}</div><span class="c2" aria-hidden="true" style="font:500 24px/1 var(--body)">A</span></div>`;
+function bindTextSize(el, id, fn) {
+  const r = el.querySelector("#" + id); if (!r) return;
+  const label = () => r.setAttribute("aria-valuetext", TEXT_STEP_NAMES[textStepOf(r.value)]);
+  label();
+  let last = textStepOf(r.value);
+  bindRange(el, id, v => { label(); const s = textStepOf(v); if (s !== last) { last = s; Haptics.selection(); fn(s); } });
+}
+
 /* Reader text size (ReadingComfort.size in Models.swift): a slider from 14 to 26 points.
    A size saved by the old five-step picker carries over. */
 const READ_SIZE_MIN = 14, READ_SIZE_MAX = 26, READ_OLD_SIZES = [15, 17, 18.5, 20, 22];
@@ -56,6 +73,9 @@ const Store = (() => {
       // The reader's text size used to be a five-step picker (sizeIndex); keep the size that was chosen.
       const oc = saved && saved.comfort;
       if (oc && typeof oc.size !== "number" && typeof oc.sizeIndex === "number") state.comfort.size = READ_OLD_SIZES[oc.sizeIndex] || 18.5;
+      // App text size used to be three choices (textSize); it is now a slider stop (textStep).
+      if (saved && typeof saved.textStep !== "number" && typeof saved.textSize === "string") state.textStep = OLD_TEXT_SIZES[saved.textSize] || 0;
+      state.textStep = textStepOf(state.textStep); delete state.textSize;
     } catch (e) { recovered = true; try { localStorage.setItem(KEY + ".damaged." + Date.now(), raw); } catch (_) {} } }
   } catch (e) { /* storage blocked: run in memory */ }
   function saveNow() {
@@ -67,10 +87,10 @@ const Store = (() => {
     get recovered() { return recovered; }, set recovered(v) { recovered = v; },
     get saveProblem() { return saveProblem; }, set saveProblem(v) { saveProblem = v; },
     update(fn, quiet) {
-      const before = JSON.stringify(state.settings) + state.textSize;
+      const before = JSON.stringify(state.settings) + state.textStep;
       fn(state);
       clearTimeout(timer); timer = setTimeout(saveNow, 400);
-      if (JSON.stringify(state.settings) + state.textSize !== before) applySettings();
+      if (JSON.stringify(state.settings) + state.textStep !== before) applySettings();
       if (!quiet) listeners.forEach(l => l());
     },
     saveNow,
@@ -112,7 +132,7 @@ function applySettings() {
   Sound.configure(s.gentleSounds, s.ambience, s.volume);
   const dev = document.getElementById("device");
   if (dev) {
-    dev.style.setProperty("--t", { standard: 1, large: 1.12, larger: 1.25 }[Store.state.textSize] || 1);
+    dev.style.setProperty("--t", textScale(Store.state.textStep));
     dev.classList.toggle("reduce", reduceMotion());
   }
   const tint = document.getElementById("tint");
