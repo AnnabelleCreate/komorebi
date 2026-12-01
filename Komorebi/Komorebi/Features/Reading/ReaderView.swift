@@ -58,9 +58,6 @@ struct ReaderView: View {
             footer
         }
         .background(Palette.background.ignoresSafeArea())
-        .overlay {
-            Color(hex: 0xFF9A3C).opacity(comfort.warmth * 0.3).blendMode(.multiply).ignoresSafeArea().allowsHitTesting(false)
-        }
         .statusBarHidden(true)
         .sheet(isPresented: $showComfort) {
             ComfortSheet().presentationDetents([.medium, .large]).presentationBackground(Palette.card)
@@ -346,7 +343,7 @@ struct ReaderView: View {
     }
 }
 
-/// Reading comfort: size, typeface, warmth, dim slowly. Saved for every story.
+/// Reading comfort: size and typeface. Saved for every story.
 struct ComfortSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -387,16 +384,6 @@ struct ComfortSheet: View {
                     PillPicker(options: [(true, "Serif"), (false, "Sans")], selection: $store.state.comfort.serif, label: "Typeface")
                         .frame(width: 170)
                 }
-                RowDivider()
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Warmth").font(KFont.body(16)).foregroundStyle(Palette.text)
-                    HStack {
-                        Image(systemName: "sun.max").foregroundStyle(Palette.text2)
-                        Slider(value: $store.state.comfort.warmth, in: 0...1).tint(Palette.gold).accessibilityLabel("Warmth")
-                        Image(systemName: "flame").foregroundStyle(Palette.warm)
-                    }
-                }
-                .padding(16)
             }
             .kCard(radius: 16)
             Button("Done") { applySize(); dismiss() }.buttonStyle(PrimaryButtonStyle())

@@ -32,7 +32,6 @@ struct RootView: View {
             }
         }
         .loadingHost()
-        .overlay { WarmScreenTint(amount: store.state.settings.warmScreen) }
         .overlay(alignment: .top) { StatusBanner() }
         .animation(Motion.ease(reduce), value: store.state.onboarded)
         .animation(.easeInOut(duration: 0.6), value: ready && splashDone)
@@ -66,19 +65,6 @@ struct RootView: View {
             PromptScheduler.shared.apply(evening: store.state.evening, night: store.state.night)
             PromptScheduler.shared.scheduleKitReminders(for: store.state.orders)
         }
-    }
-}
-
-/// An amber tint over everything outside the reader (which has its own warmth).
-struct WarmScreenTint: View {
-    var amount: Double
-    var body: some View {
-        Color(hex: 0xFF9A3C)
-            .opacity(amount * 0.22)
-            .blendMode(.multiply)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
@@ -192,9 +178,6 @@ struct ActivityHost: View {
             case .listen(let id):
                 if let story = StoryLibrary.shared.story(id) { ListenView(story: story) } else { MissingStoryView() }
             }
-        }
-        .overlay {
-            if !isReader { WarmScreenTint(amount: store.state.settings.warmScreen) }
         }
     }
 

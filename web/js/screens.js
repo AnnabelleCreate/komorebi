@@ -172,7 +172,7 @@ function BookDetailScreen(id) {
 }
 
 /* ================= Kits (KitsViews.swift + Checkout.swift) ================= */
-const US_STATES = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR".split(" "));
+const blank = s => !String(s || "").trim();
 function newCheckout() {
   const saved = Store.state.savedAddress;
   return { plan: "once", address: saved ? { ...saved } : { name: "", street: "", apartment: "", city: "", state: "", zip: "" },
@@ -191,30 +191,24 @@ function cardBrand() {
   return "Card";
 }
 const paymentSummary = () => `${cardBrand()} ending ${cardDigits().slice(-4)}`;
-function luhn(d) { let sum = 0; [...d].reverse().forEach((c, i) => { let n = +c; if (i % 2) { n *= 2; if (n > 9) n -= 9; } sum += n; }); return sum % 10 === 0; }
+// Beta: the required fields only need something in them. Nothing is checked against real addresses or cards.
 function validateAddress() {
   const a = Checkout.address, e = {};
-  if (a.name.trim().length < 2) e.name = "Add the name for the box.";
-  if (a.street.trim().length < 4 || !/\d/.test(a.street)) e.street = "Add a street address with a house or building number.";
-  if (!a.city.trim()) e.city = "Add a city.";
-  if (!US_STATES.has(a.state.trim().toUpperCase())) e.state = "Use a two-letter state, like PA.";
-  if (!/^\d{5}(-\d{4})?$/.test(a.zip.trim())) e.zip = "Use a 5-digit ZIP code.";
+  if (blank(a.name)) e.name = "Add the name for the box.";
+  if (blank(a.street)) e.street = "Add a street address.";
+  if (blank(a.city)) e.city = "Add a city.";
+  if (blank(a.state)) e.state = "Add a state.";
+  if (blank(a.zip)) e.zip = "Add a ZIP code.";
   Checkout.addressErrors = e;
-  if (!Object.keys(e).length) a.state = a.state.trim().toUpperCase();
+  if (!Object.keys(e).length) { const st = a.state.trim(); a.state = st.length === 2 ? st.toUpperCase() : st; }
   return !Object.keys(e).length;
 }
 function validateCard() {
-  const e = {}, d = cardDigits();
-  if (d.length < 13 || d.length > 19 || !luhn(d)) e.number = "That card number doesn’t look right. Check the digits.";
-  const m = Checkout.expiry.match(/^(\d{2})\/(\d{2})$/);
-  if (m && +m[1] >= 1 && +m[1] <= 12) {
-    const yr = 2000 + +m[2], now = new Date(), ty = now.getFullYear(), tm = now.getMonth() + 1;
-    if (yr < ty || (yr === ty && +m[1] < tm)) e.expiry = "This card has expired.";
-    if (yr > ty + 20) e.expiry = "Check the expiry year.";
-  } else e.expiry = "Use MM/YY, like 08/29.";
-  const need = cardBrand() === "American Express" ? 4 : 3;
-  if (Checkout.cvc.replace(/\D/g, "").length !== need) e.cvc = `Use the ${need}-digit code on your card.`;
-  if (Checkout.cardName.trim().length < 2) e.cardName = "Add the name on the card.";
+  const e = {};
+  if (!cardDigits()) e.number = "Add a card number.";
+  if (!Checkout.expiry.replace(/\D/g, "")) e.expiry = "Add an expiry date.";
+  if (!Checkout.cvc.replace(/\D/g, "")) e.cvc = "Add the security code.";
+  if (blank(Checkout.cardName)) e.cardName = "Add the name on the card.";
   Checkout.cardErrors = e;
   return !Object.keys(e).length;
 }
@@ -330,7 +324,7 @@ function ShippingScreen() {
         ${field("f-street", "Street address", a.street, e.street, 'autocomplete="address-line1" data-k="street"')}
         ${field("f-apt", "Apartment, suite (optional)", a.apartment, null, 'autocomplete="address-line2" data-k="apartment"')}
         ${field("f-city", "City", a.city, e.city, 'autocomplete="address-level2" data-k="city"')}
-        <div class="row g12 top"><div style="width:120px">${field("f-state", "State", a.state, e.state, 'autocomplete="address-level1" autocapitalize="characters" maxlength="2" data-k="state"')}</div><div class="grow">${field("f-zip", "ZIP code", a.zip, e.zip, 'autocomplete="postal-code" inputmode="numeric" data-k="zip"')}</div></div>
+        <div class="row g12 top"><div style="width:120px">${field("f-state", "State", a.state, e.state, 'autocomplete="address-level1" autocapitalize="characters" data-k="state"')}</div><div class="grow">${field("f-zip", "ZIP code", a.zip, e.zip, 'autocomplete="postal-code" inputmode="numeric" data-k="zip"')}</div></div>
         <div class="row g12"><span class="bd f16 c1 grow">Remember this address on this phone</span>${toggle("saveAddr", Checkout.saveAddress, "Remember this address on this phone")}</div>
         <div class="bd f14 c3">Ships within the US. Arrives in 3–7 days.</div>
       </form></div><div class="act"><button class="btn primary full" data-act="next">Continue to payment</button></div>`;
@@ -353,7 +347,7 @@ function PaymentScreen() {
       const c = Checkout, e = c.cardErrors;
       return `<div class="sc"><form class="col g14 p16" onsubmit="return false">
         <div class="bd f14 c3">Step 2 of 3</div><h1 class="ttl f24">Payment</h1>
-        <div class="row g10 top p12" style="border-radius:12px;background:rgba(246,206,135,.12)"><span class="cg">${icon("testtube.2", 20)}</span><span class="bd f14 c1 lh">Beta test mode: no money is taken. Use 4242 4242 4242 4242 with any future date and any 3 digits.</span></div>
+        <div class="row g10 top p12" style="border-radius:12px;background:rgba(246,206,135,.12)"><span class="cg">${icon("testtube.2", 20)}</span><span class="bd f14 c1 lh">Beta test mode: no money is taken. Type any card number, date and code you like.</span></div>
         ${field("f-card", "Card number", c.cardNumber, e.number, 'autocomplete="cc-number" inputmode="numeric" data-k="cardNumber"')}
         <div class="row g12 top"><div class="grow">${field("f-exp", "Expiry (MM/YY)", c.expiry, e.expiry, 'autocomplete="cc-exp" inputmode="numeric" data-k="expiry"')}</div><div style="width:140px">${field("f-cvc", "Security code", c.cvc, e.cvc, 'autocomplete="cc-csc" inputmode="numeric" maxlength="4" data-k="cvc"')}</div></div>
         ${field("f-cname", "Name on card", c.cardName, e.cardName, 'autocomplete="cc-name" data-k="cardName"')}
@@ -407,10 +401,7 @@ function ReviewScreen() {
         Checkout.paymentFailure = null; Checkout.isPaying = true; renderScreen(sc);
         await wait(1400);
         Checkout.isPaying = false;
-        const d = cardDigits();
-        if (d === "4000000000000002") Checkout.paymentFailure = "Your card was declined. Nothing was charged. Try another card.";
-        if (d === "4000000000009995") Checkout.paymentFailure = "The card doesn’t have enough funds. Nothing was charged.";
-        if (Checkout.paymentFailure) { Haptics.warning(); renderScreen(sc); return; }
+        // Beta test mode: every card goes through and nothing is charged.
         const order = { id: uid(), number: "KM-" + (20000 + Math.floor(Math.random() * 80000)), placedAt: new Date().toISOString(), plan: Checkout.plan, isActive: Checkout.plan === "monthly",
           skipNextBox: false, address: { ...Checkout.address }, paymentSummary: paymentSummary(), totalCents: PRICE_CENTS };
         Store.update(s => { s.orders.unshift(order); if (Checkout.saveAddress) s.savedAddress = { ...Checkout.address }; });
@@ -532,7 +523,6 @@ function SettingsScreen() {
         <h2 class="ttl f20" style="padding-top:10px">Accessibility</h2>
         ${group(`<div class="col g10 p16"><span class="bd f16 c1">Text size</span>${textSizeSlider("tSize", s.textStep)}</div><div class="divider"></div>
           <div class="col g10 p16"><span class="bd f16 c1">Activity light</span><span class="bd f14 c2">Dark sand for night, or lighter sand</span>${pill("light", [["night", "Night"], ["bright", "Bright"], ["matchPhone", "Match phone"]], st.gardenLight, "Activity light")}</div><div class="divider"></div>
-          <div class="col g8 p16"><span class="bd f16 c1">Warm screen</span><span class="bd f14 c2">An amber tint everywhere outside the reader, which has its own</span>${slider("warm", st.warmScreen, "Warm screen")}</div><div class="divider"></div>
           <div class="col g10 p16"><span class="bd f16 c1">Reduce motion</span><span class="bd f14 c2">Soft fades instead of sliding, zooming or spinning</span>${pill("motion", [["followPhone", "Match phone"], ["on", "On"], ["off", "Off"]], st.reduceMotion, "Reduce motion")}</div>`)}
         ${group(`<div class="col g10 p16"><span class="bd f16 c1">Steady touch</span><span class="bd f14 c2 lh">Smooths shaky or tremoring hands wherever you draw, trace or rake. Steadiest is on by default, so nobody has to ask for it.</span>${pill("steady", [["off", "Off"], ["gentle", "Gentle"], ["strong", "Strong"], ["steadiest", "Steadiest"]], st.steady, "Steady touch")}</div><div class="divider"></div>
           ${srow("One-tap raking", "Buttons in the sand garden that rake lines and rings for you. Helpful with VoiceOver or Switch Control.", toggle("oneTap", st.oneTapRaking, "One-tap raking"))}<div class="divider"></div>
@@ -555,7 +545,6 @@ function SettingsScreen() {
     },
     mounted(el) {
       bindTextSize(el, "tSize", v => Store.update(s => { s.textStep = v; }, true));
-      bindRange(el, "warm", v => Store.update(s => { s.settings.warmScreen = v; }, true));
       bindRange(el, "vol", v => Store.update(s => { s.settings.volume = v; }, true), () => Sound.play("tap"));
       const t1 = el.querySelector("#evFrom"), t2 = el.querySelector("#evUntil");
       t1 && t1.addEventListener("change", () => t1.value && Store.update(s => { s.evening.startMinutes = toMin(t1.value); }, true));

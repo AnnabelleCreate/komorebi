@@ -48,13 +48,6 @@ struct SettingsView: View {
                     }
                     .padding(16)
                     RowDivider()
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Warm screen").font(KFont.body(16)).foregroundStyle(Palette.text)
-                        Text("An amber tint everywhere outside the reader, which has its own").font(KFont.body(14)).foregroundStyle(Palette.text2)
-                        Slider(value: $store.state.settings.warmScreen, in: 0...1).tint(Palette.gold).accessibilityLabel("Warm screen")
-                    }
-                    .padding(16)
-                    RowDivider()
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Reduce motion").font(KFont.body(16)).foregroundStyle(Palette.text)
                         Text("Soft fades instead of sliding, zooming or spinning").font(KFont.body(14)).foregroundStyle(Palette.text2)

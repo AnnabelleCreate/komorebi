@@ -135,8 +135,6 @@ function applySettings() {
     dev.style.setProperty("--t", textScale(Store.state.textStep));
     dev.classList.toggle("reduce", reduceMotion());
   }
-  const tint = document.getElementById("tint");
-  if (tint) tint.style.opacity = s.warmScreen * 0.22;
 }
 
 /* ---------------- Stories (StoryLibrary + StoryText) ---------------- */

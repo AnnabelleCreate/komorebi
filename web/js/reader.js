@@ -62,7 +62,6 @@ ACTIVITY_SCREENS.reader = route => {
             <button class="cib" data-act="along" id="rAlong"></button><button class="cib" data-act="mark" id="rMark"></button><button class="cib" data-act="comfort" aria-label="Reading settings">${icon("gearshape")}</button>
             <span class="grow"></span><button class="cib" data-act="next" aria-label="Next page">${icon("arrow.right")}</button></div></div>
         <div class="measure" id="rMeasure"></div>
-        <div style="position:absolute;inset:0;pointer-events:none;background:#FF9A3C;mix-blend-mode:multiply;opacity:${comfort().warmth * 0.3}" id="rWarm"></div>
       </div>`;
     },
     mounted(el) {
@@ -87,7 +86,6 @@ ACTIVITY_SCREENS.reader = route => {
       el.addEventListener("keydown", e => { if (e.key === "ArrowRight") turn(1); if (e.key === "ArrowLeft") turn(-1); });
       offStore = Store.on(() => {
         const c = comfort(), key = `${readSize(c)}-${c.serif}`;
-        el.querySelector("#rWarm").style.opacity = c.warmth * 0.3;
         if (!layoutKey.endsWith(key)) layout(true);
         chrome();
       });
@@ -248,13 +246,10 @@ function ComfortSheet() {
             <div id="cPreview" class="c2" style="font:400 ${readSize(c)}px/1.45 ${c.serif ? "var(--serif)" : "var(--body)"}" aria-hidden="true">The river carried the lantern into the dark.</div></div>
           <div class="divider"></div>
           <div class="srow"><span class="bd f16 c1 grow">Typeface</span><div style="width:170px">${pill("face", [["serif", "Serif"], ["sans", "Sans"]], c.serif ? "serif" : "sans", "Typeface")}</div></div>
-          <div class="divider"></div>
-          <div class="col g8 p16"><span class="bd f16 c1">Warmth</span><div class="row g10"><span class="c2">${icon("sun.max", 20)}</span>${slider("warmth", c.warmth, "Warmth")}<span class="cw">${icon("flame", 20)}</span></div></div>
         </div>
         <button class="btn primary full" data-act="close">Done</button></div>`;
     },
     mounted(el) {
-      bindRange(el, "warmth", v => Store.update(s => { s.comfort.warmth = v; }));
       // The preview follows the slider; the book lays out its pages again when the slider is let go.
       const r = el.querySelector("#cSize"), pv = el.querySelector("#cPreview");
       const fill = () => r.style.setProperty("--p", (r.value - READ_SIZE_MIN) / (READ_SIZE_MAX - READ_SIZE_MIN) * 100 + "%");

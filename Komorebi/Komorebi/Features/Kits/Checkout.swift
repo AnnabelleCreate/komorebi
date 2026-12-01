@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Holds one checkout from "How often" to "Confirmed".
-/// Beta: payments run in test mode. Cards are validated for real, but no money moves.
+/// Beta: payments run in test mode. Any details are accepted as long as the required fields are filled in, and no money moves.
 @Observable
 final class CheckoutModel {
     static let priceCents = 1800
@@ -26,22 +26,22 @@ final class CheckoutModel {
 
     // MARK: Address
 
-    static let states: Set<String> = ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "PR"]
+    static func blank(_ s: String) -> Bool { s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    /// Beta: the required fields only need something in them. Nothing is checked against real addresses.
     func validateAddress() -> Bool {
         var e: [String: String] = [:]
         let a = address
-        func blank(_ s: String) -> Bool { s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        if a.name.trimmingCharacters(in: .whitespaces).count < 2 { e["name"] = "Add the name for the box." }
-        if a.street.trimmingCharacters(in: .whitespaces).count < 4 || !a.street.contains(where: \.isNumber) {
-            e["street"] = "Add a street address with a house or building number."
-        }
-        if blank(a.city) { e["city"] = "Add a city." }
-        if !CheckoutModel.states.contains(a.state.uppercased().trimmingCharacters(in: .whitespaces)) { e["state"] = "Use a two-letter state, like PA." }
-        let zip = a.zip.trimmingCharacters(in: .whitespaces)
-        if zip.range(of: #"^\d{5}(-\d{4})?$"#, options: .regularExpression) == nil { e["zip"] = "Use a 5-digit ZIP code." }
+        if Self.blank(a.name) { e["name"] = "Add the name for the box." }
+        if Self.blank(a.street) { e["street"] = "Add a street address." }
+        if Self.blank(a.city) { e["city"] = "Add a city." }
+        if Self.blank(a.state) { e["state"] = "Add a state." }
+        if Self.blank(a.zip) { e["zip"] = "Add a ZIP code." }
         addressErrors = e
-        if e.isEmpty { address.state = a.state.uppercased().trimmingCharacters(in: .whitespaces) }
+        if e.isEmpty {
+            let st = a.state.trimmingCharacters(in: .whitespaces)
+            address.state = st.count == 2 ? st.uppercased() : st
+        }
         return e.isEmpty
     }
 
@@ -67,16 +67,6 @@ final class CheckoutModel {
         if out != expiry { expiry = out }
     }
 
-    static func luhn(_ digits: String) -> Bool {
-        var sum = 0
-        for (i, ch) in digits.reversed().enumerated() {
-            guard var d = ch.wholeNumberValue else { return false }
-            if i % 2 == 1 { d *= 2; if d > 9 { d -= 9 } }
-            sum += d
-        }
-        return sum % 10 == 0
-    }
-
     var cardBrand: String {
         let d = cardDigits
         if d.hasPrefix("4") { return "Visa" }
@@ -87,26 +77,13 @@ final class CheckoutModel {
         return "Card"
     }
 
-    func validateCard(now: Date = Date()) -> Bool {
+    /// Beta test mode: any card number, date and code are fine, as long as each field has something in it.
+    func validateCard() -> Bool {
         var e: [String: String] = [:]
-        let digits = cardDigits
-        if digits.count < 13 || digits.count > 19 || !CheckoutModel.luhn(digits) {
-            e["number"] = "That card number doesn’t look right. Check the digits."
-        }
-        let parts = expiry.split(separator: "/")
-        if parts.count == 2, let mm = Int(parts[0]), let yy = Int(parts[1]), (1...12).contains(mm) {
-            let cal = Calendar.current
-            let year = 2000 + yy
-            let thisYear = cal.component(.year, from: now), thisMonth = cal.component(.month, from: now)
-            if year < thisYear || (year == thisYear && mm < thisMonth) { e["expiry"] = "This card has expired." }
-            if year > thisYear + 20 { e["expiry"] = "Check the expiry year." }
-        } else {
-            e["expiry"] = "Use MM/YY, like 08/29."
-        }
-        let cvcDigits = cvc.filter(\.isNumber)
-        let needed = cardBrand == "American Express" ? 4 : 3
-        if cvcDigits.count != needed { e["cvc"] = "Use the \(needed)-digit code on your card." }
-        if cardName.trimmingCharacters(in: .whitespaces).count < 2 { e["cardName"] = "Add the name on the card." }
+        if cardDigits.isEmpty { e["number"] = "Add a card number." }
+        if expiry.filter(\.isNumber).isEmpty { e["expiry"] = "Add an expiry date." }
+        if cvc.filter(\.isNumber).isEmpty { e["cvc"] = "Add the security code." }
+        if Self.blank(cardName) { e["cardName"] = "Add the name on the card." }
         cardErrors = e
         return e.isEmpty
     }
@@ -115,25 +92,13 @@ final class CheckoutModel {
 
     // MARK: Paying (test mode)
 
-    /// Test cards behave like a real processor's test mode:
-    /// 4000 0000 0000 0002 is declined, 4000 0000 0000 9995 has insufficient funds.
+    /// Beta test mode: every card goes through and nothing is charged.
     func pay(completion: @escaping (KitOrder?) -> Void) {
         guard !isPaying else { return }
         paymentFailure = nil
         isPaying = true
-        let digits = cardDigits
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
             self.isPaying = false
-            if digits == "4000000000000002" {
-                self.paymentFailure = "Your card was declined. Nothing was charged. Try another card."
-                completion(nil)
-                return
-            }
-            if digits == "4000000000009995" {
-                self.paymentFailure = "The card doesn’t have enough funds. Nothing was charged."
-                completion(nil)
-                return
-            }
             let order = KitOrder(
                 number: "KM-\(Int.random(in: 20000...99999))",
                 placedAt: Date(),

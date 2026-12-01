@@ -322,7 +322,7 @@ struct PaymentView: View {
                 Text("Payment").font(KFont.title(24)).foregroundStyle(Palette.text)
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "testtube.2").foregroundStyle(Palette.gold)
-                    Text("Beta test mode: no money is taken. Use 4242 4242 4242 4242 with any future date and any 3 digits.")
+                    Text("Beta test mode: no money is taken. Type any card number, date and code you like.")
                         .font(KFont.body(14)).foregroundStyle(Palette.text)
                 }
                 .padding(12)

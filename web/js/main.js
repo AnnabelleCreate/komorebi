@@ -20,7 +20,6 @@
       <div id="covers"></div>
       <div id="overlays"></div>
     </div>
-    <div class="tint" id="tint"></div>
     <div class="banner" id="banner" role="status"></div>
     <div class="splash" id="splash" role="img" aria-label="Komorebi"></div>`;
   applySettings();

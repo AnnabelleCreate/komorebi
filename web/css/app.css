@@ -189,8 +189,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .dialog .opt.danger { color: #FF6B5E; }
 .dialog .opt.cancel { font-weight: 500; background: rgba(38,44,74,.98); border-radius: 14px; }
 
-/* warm screen tint + toast */
-.tint { position: absolute; inset: 0; z-index: 70; pointer-events: none; background: #FF9A3C; mix-blend-mode: multiply; opacity: 0; transition: opacity .4s; }
+/* toast */
 .banner { position: absolute; z-index: 75; top: calc(var(--st) + 4px); left: 16px; right: 16px; padding: 12px; border-radius: 14px; background: var(--raised); border: 1px solid var(--outline); display: flex; gap: 10px; align-items: flex-start; transform: translateY(calc(-100% - var(--st) - 24px)); opacity: 0; transition: transform .4s var(--ease), opacity .3s; pointer-events: none; }
 .banner.on { transform: none; opacity: 1; pointer-events: auto; }
 
