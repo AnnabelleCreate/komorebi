@@ -11,14 +11,15 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 // MARK: Notification preferences (one schedule drives the widget and the notification)
                 Text("Notification Preferences").font(KFont.heading(20)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                    .padding(.top, 20)  // room below the large "Settings" title
                 Text("Choose your wind-down time. During it, the Komorebi widget suggests your go-to activity, and you can get one quiet notification. Never streaks.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 if prompts.permission == .denied && store.state.evening.isOn && store.state.evening.sendsNotification {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "bell.slash").foregroundStyle(Palette.warm)
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Notifications are off for Komorebi in iPhone Settings. The widget still follows your schedule.")
-                                .font(KFont.body(14)).foregroundStyle(Palette.text)
+                                .font(KFont.body(16)).foregroundStyle(Palette.text)
                             Button("Open iPhone Settings") { prompts.openSystemSettings() }.buttonStyle(GhostButtonStyle())
                         }
                     }
@@ -43,14 +44,14 @@ struct SettingsView: View {
                     RowDivider()
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Activity light").font(KFont.body(16)).foregroundStyle(Palette.text)
-                        Text("Dark sand for night, or lighter sand").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        Text("Dark sand for night, or lighter sand").font(KFont.body(16)).foregroundStyle(Palette.text2)
                         PillPicker(options: GardenLight.allCases.map { ($0, $0.label) }, selection: $store.state.settings.gardenLight, label: "Activity light")
                     }
                     .padding(16)
                     RowDivider()
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Reduce motion").font(KFont.body(16)).foregroundStyle(Palette.text)
-                        Text("Soft fades instead of sliding, zooming or spinning").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        Text("Soft fades instead of sliding, zooming or spinning").font(KFont.body(16)).foregroundStyle(Palette.text2)
                         PillPicker(options: MotionPreference.allCases.map { ($0, $0.label) }, selection: $store.state.settings.reduceMotion, label: "Reduce motion")
                     }
                     .padding(16)
@@ -60,7 +61,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Steady touch").font(KFont.body(16)).foregroundStyle(Palette.text)
                         Text("Smooths shaky or tremoring hands wherever you draw, trace or rake. Steadiest is on by default, so nobody has to ask for it.")
-                            .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                            .font(KFont.body(16)).foregroundStyle(Palette.text2)
                         PillPicker(options: SteadyLevel.allCases.map { ($0, $0.label) }, selection: $store.state.settings.steady, label: "Steady touch")
                     }
                     .padding(16)
@@ -107,7 +108,7 @@ struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("“\(line.text)”").font(KFont.reading(16, serif: true)).foregroundStyle(Palette.text)
                                     if let story = StoryLibrary.shared.story(line.storyID) {
-                                        Text("\(story.title) · \(story.author)").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                                        Text("\(story.title) · \(story.author)").font(KFont.body(16)).foregroundStyle(Palette.text3)
                                     }
                                 }
                                 Spacer()
@@ -141,9 +142,6 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
-
-                Text("Lantern thoughts are never saved. No streaks, no history.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity).padding(.top, 8)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 30)
@@ -162,7 +160,7 @@ struct SettingsView: View {
 
 }
 
-/// The wind-down schedule, laid out like the Figma Settings screen: Scheduled, days, and a time window.
+/// The wind-down schedule: the quiet notification first, then Scheduled, days, and a time window.
 struct PromptEditor: View {
     @Binding var schedule: PromptSchedule
     @Environment(PromptScheduler.self) private var prompts
@@ -171,6 +169,33 @@ struct PromptEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // The quiet notification sits first. It's always available: turning it on also turns the schedule on,
+            // because the notification arrives when the wind-down time starts.
+            SettingsGroup {
+                SettingRow(title: "Quiet notification", detail: "One notification with no sound when your wind-down time starts") {
+                    Toggle("", isOn: Binding(get: { schedule.isOn && schedule.sendsNotification }, set: { on in
+                        schedule.style = on ? .notification : .widget
+                        if on && !schedule.isOn { schedule.isOn = true }
+                        if on && prompts.permission == .notDetermined { prompts.requestPermission() }
+                    }))
+                    .labelsHidden().tint(Palette.gold).accessibilityLabel("Quiet notification")
+                }
+                if schedule.isOn && schedule.sendsNotification {
+                    RowDivider()
+                    Button {
+                        if prompts.permission == .allowed {
+                            prompts.sendPreview(night: false)
+                        } else {
+                            prompts.requestPermission { granted in if granted { prompts.sendPreview(night: false) } }
+                        }
+                    } label: {
+                        SettingRow(title: "Send a preview", detail: "Arrives in 5 seconds") {
+                            Image(systemName: "paperplane").foregroundStyle(Palette.gold)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             SettingsGroup {
                 SettingRow(title: "Scheduled", detail: nil) {
                     Toggle("", isOn: Binding(get: { schedule.isOn }, set: { on in
@@ -194,7 +219,7 @@ struct PromptEditor: View {
                                     if on { schedule.customDays.removeAll { $0 == d.0 } } else { schedule.customDays.append(d.0) }
                                     Haptics.shared.selection()
                                 } label: {
-                                    Text(d.1).font(KFont.medium(14))
+                                    Text(d.1).font(KFont.medium(16))
                                         .frame(width: 44, height: 44)
                                         .foregroundStyle(on ? Palette.background : Palette.text2)
                                         .background(Circle().fill(on ? Palette.gold : .clear))
@@ -213,30 +238,6 @@ struct PromptEditor: View {
                     timeRow("From", minutes: $schedule.startMinutes)
                     RowDivider()
                     timeRow("Until", minutes: $schedule.endMinutes)
-                }
-                SettingsGroup {
-                    SettingRow(title: "Quiet notification", detail: "One notification with no sound when your wind-down time starts") {
-                        Toggle("", isOn: Binding(get: { schedule.sendsNotification }, set: { on in
-                            schedule.style = on ? .notification : .widget
-                            if on && prompts.permission == .notDetermined { prompts.requestPermission() }
-                        }))
-                        .labelsHidden().tint(Palette.gold).accessibilityLabel("Quiet notification")
-                    }
-                    if schedule.sendsNotification {
-                        RowDivider()
-                        Button {
-                            if prompts.permission == .allowed {
-                                prompts.sendPreview(night: false)
-                            } else {
-                                prompts.requestPermission { granted in if granted { prompts.sendPreview(night: false) } }
-                            }
-                        } label: {
-                            SettingRow(title: "Send a preview", detail: "Arrives in 5 seconds") {
-                                Image(systemName: "paperplane").foregroundStyle(Palette.gold)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
             }
             .disabled(!schedule.isOn)
@@ -285,7 +286,7 @@ struct WidgetPicker: View {
         let goTo = store.state.goTo.flatMap(ActivityItem.from(key:))
         VStack(alignment: .leading, spacing: 10) {
             Text("Tap the widget on your Home Screen or Lock Screen to go straight to this activity.")
-                .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                .font(KFont.body(16)).foregroundStyle(Palette.text2)
             SettingsGroup {
                 pickRow(key: nil, title: "My go-to", detail: goTo?.title ?? "Choose one in Profile → Favorites")
                 ForEach(favorites) { item in
@@ -295,7 +296,7 @@ struct WidgetPicker: View {
             }
             if favorites.isEmpty {
                 Text("Add favorites with the heart on any activity or story to choose them here.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text3)
             }
         }
     }
@@ -322,7 +323,7 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Komorebi").font(KFont.title(28)).foregroundStyle(Palette.text)
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9") beta · AIxD Project 3, Carnegie Mellon University")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 group("Stories", "Nine public-domain works from Project Gutenberg: Lafcadio Hearn’s Kwaidan (1904), Yei Theodora Ozaki’s Japanese Fairy Tales (1908), and Rabindranath Tagore’s Gitanjali (1912), The Gardener (1913) and The Hungry Stones and Other Stories (1916).")
                 group("Narration", "Read by LibriVox volunteers. LibriVox recordings are in the public domain.")
                 group("Your privacy", "Everything Komorebi remembers stays on this phone: favorites, reading places, kept lines, your garden, orders and settings. Lantern thoughts are never stored. The microphone is only used during Lantern release to notice one breath, and nothing is recorded.")
@@ -338,7 +339,7 @@ struct AboutView: View {
     private func group(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(KFont.heading(20)).foregroundStyle(Palette.text)
-            Text(text).font(KFont.body(14)).foregroundStyle(Palette.text2)
+            Text(text).font(KFont.body(16)).foregroundStyle(Palette.text2)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

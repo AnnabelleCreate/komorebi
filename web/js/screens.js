@@ -35,7 +35,7 @@ function MiniPlayer(host) {
       key = k;
       host.innerHTML = st ? `<div class="mbar" role="button" tabindex="0" data-id="${st.story.id}" aria-label="Open player: ${esc(st.story.title)}">
         <img src="img/cover-${st.story.id}.png" alt="" draggable="false">
-        <div class="col grow" style="min-width:0;gap:1px"><div class="md f16 c1 one">${esc(st.story.title)}</div><div class="bd f13 c2 one"><span>${st.playing ? "Now playing" : "Paused"}</span> · <span class="mleft"></span> left</div></div>
+        <div class="col grow" style="min-width:0;gap:1px"><div class="md f16 c1 one">${esc(st.story.title)}</div><div class="bd f16 c2 one"><span>${st.playing ? "Now playing" : "Paused"}</span> · <span class="mleft"></span> left</div></div>
         <button class="ib" data-mini="toggle" aria-label="${st.playing ? "Pause" : "Resume"} ${esc(st.story.title)}">${icon(st.playing ? "pause.fill" : "play.fill", 20)}</button>
         <div class="np-bar" aria-hidden="true"><i></i></div></div>` : "";
     }
@@ -63,7 +63,7 @@ function smallCard(item) {
   const fav = Store.isFavorite(item.id);
   return `<div style="position:relative;flex:1;min-width:0"><button class="card r16 clip w100" style="text-align:left;display:block" data-act="openItem" data-id="${item.id}" aria-label="${esc(item.title)}. ${esc(item.shortLine)}">
     <div class="art" style="height:96px"><img src="${item.art}" alt=""></div>
-    <div class="col g3 p12"><div class="ttl f20 two">${esc(item.title)}</div><div class="bd f14 c2 two">${esc(item.shortLine)}</div></div></button>
+    <div class="col g3 p12"><div class="ttl f20 two">${esc(item.title)}</div><div class="bd f16 c2 two">${esc(item.shortLine)}</div></div></button>
     <button class="heart" data-act="fav" data-id="${item.id}" aria-label="${fav ? "Remove" : "Add"} ${esc(item.title)} ${fav ? "from" : "to"} favorites"><span>${icon(fav ? "heart.fill" : "heart")}</span></button></div>`;
 }
 function TonightScreen() {
@@ -78,7 +78,7 @@ function TonightScreen() {
         ${screenTitle(greeting(), s.name ? `Here’s something for tonight, ${s.name}.` : "Here’s something for tonight.")}
         ${goTo ? `<button class="card r16 row g14 p12" style="text-align:left" data-act="openItem" data-id="${goTo.id}" aria-label="Your go-to: ${esc(goTo.title)}. ${esc(goTo.shortLine)}">
           <div class="art" style="width:64px;height:64px;border-radius:12px;flex-shrink:0"><img src="${goTo.art}" alt=""></div>
-          <div class="col g3 grow"><div class="row g5 cg md f12" style="letter-spacing:.12em">${icon("star.fill", 12)}YOUR GO-TO</div><div class="ttl f20 one">${esc(goTo.title)}</div><div class="bd f14 c2 one">${esc(goTo.shortLine)}</div></div>
+          <div class="col g3 grow"><div class="row g5 cg md f16" style="letter-spacing:.12em">${icon("star.fill", 12)}YOUR GO-TO</div><div class="ttl f20 one">${esc(goTo.title)}</div><div class="bd f16 c2 one">${esc(goTo.shortLine)}</div></div>
           <span class="playbig" style="width:44px;height:44px">${icon("arrow.right", 17)}</span></button>` : ""}
         <div class="card r22 clip">
           <div class="art" style="height:170px">${st ? `<div style="position:absolute;inset:0;background:linear-gradient(135deg,${st.palette[0] || "#E8DCC4"},${st.palette[st.palette.length - 1] || "#1C2139"});display:grid;place-items:center"><img src="img/cover-${st.id}.png" alt="" style="width:96px;height:auto;border-radius:3px 8px 8px 3px;box-shadow:0 12px 28px rgba(0,0,0,.45)"></div>` : `<img src="${item.art}" alt="">`}</div>
@@ -89,11 +89,11 @@ function TonightScreen() {
             <p class="bd f16 c2 lh three">${f.cont !== undefined ? `${Math.round(f.cont * 100)}% read. ` : ""}${esc(item.subtitle)}</p>
             <div class="row g10" style="padding-top:4px"><button class="btn primary" data-act="openItem" data-id="${item.id}">${f.cont !== undefined ? "Continue" : "Open"}${icon("arrow.right")}</button>${st ? `<button class="btn secondary" style="padding:0 22px" data-act="listen" data-id="${st.id}">${icon("headphones")}Listen</button>` : ""}</div>
           </div></div>
-        <div class="col g12"><div class="col g2"><h3 class="ttl f20">Rituals</h3><div class="bd f14 c2">Let the day go</div></div>
+        <div class="col g12"><div class="col g2"><h3 class="ttl f20">Rituals</h3><div class="bd f16 c2">Let the day go</div></div>
           <div class="row g12 top">${smallCard(activityItem("lantern"))}${smallCard(activityItem("garden"))}</div></div>
         ${this.shelfHTML()}
-        <button class="card row g14 p16" style="text-align:left" data-act="kits"><div class="col g4 grow"><div class="ttl f20">Prefer paper?</div><div class="bd f14 c2">This month’s kit: a sand tray, two paperbacks and quiet hands.</div></div><span class="md f14 c1" style="padding:0 14px;min-height:44px;display:flex;align-items:center;border-radius:22px;box-shadow:inset 0 0 0 1px var(--outline2);white-space:nowrap">See kits</span></button>
-        <p class="bd f14 c3 center" style="padding-top:4px">No scores. No streaks. Nothing to keep up with.</p>
+        <button class="card row g14 p16" style="text-align:left" data-act="kits"><div class="col g4 grow"><div class="ttl f20">Prefer paper?</div><div class="bd f16 c2">This month’s kit: a sand tray, two paperbacks and quiet hands.</div></div><span class="md f16 c1" style="padding:0 14px;min-height:44px;display:flex;align-items:center;border-radius:22px;box-shadow:inset 0 0 0 1px var(--outline2);white-space:nowrap">See kits</span></button>
+        <p class="bd f16 c3 center" style="padding-top:4px">No scores. No streaks. Nothing to keep up with.</p>
       </div></div>`;
     },
     shelfHTML() {
@@ -106,8 +106,8 @@ function TonightScreen() {
     },
     infoHTML(cur, stories) {
       return `<div class="dots" aria-hidden="true">${stories.map(s => `<i class="${s.id === cur.id ? "on" : ""}"></i>`).join("")}</div>
-        <div class="ttl f24">${esc(cur.title)}</div><div class="bd f14 c2">${esc(cur.origin)} · ${esc(cur.author)}</div>
-        <div class="row g14 jc bd f14 cg"><span class="row g5">${icon("book", 16)}${cur.readMinutes} min read</span><span class="row g5">${icon("headphones", 16)}${cur.listenMinutes} min listen</span></div>
+        <div class="ttl f24">${esc(cur.title)}</div><div class="bd f16 c2">${esc(cur.origin)} · ${esc(cur.author)}</div>
+        <div class="row g14 jc bd f16 cg"><span class="row g5">${icon("book", 16)}${cur.readMinutes} min read</span><span class="row g5">${icon("headphones", 16)}${cur.listenMinutes} min listen</span></div>
         <button class="btn primary full" style="margin-top:4px" data-act="book" data-id="${cur.id}">Open${icon("arrow.right")}</button>`;
     },
     mounted(el) {
@@ -160,7 +160,7 @@ function BookDetailScreen(id) {
         <p class="bd f16 c1" style="line-height:1.6">${esc(story.synopsis)}</p>
         ${p && p.fraction > 0.02 ? `<div class="progress" role="progressbar" aria-label="${p.finished ? "Finished" : Math.round(p.fraction * 100) + " percent read"}"><i style="width:${(p.finished ? 1 : p.fraction) * 100}%"></i></div>` : ""}
         <div class="row g10" style="padding-top:6px"><button class="btn primary grow" data-act="read">${icon("book")}${readTitle}</button><button class="btn secondary grow" data-act="listen">${icon("headphones")}${listened > 5 ? "Resume" : "Listen"}</button></div>
-        <p class="bd f14 c3 lh" style="padding-top:8px">Text from Project Gutenberg (eBook #${story.gutenbergID}), from ${esc(story.source)}. Narration by a LibriVox volunteer. Both are in the public domain.</p>
+        <p class="bd f16 c3 lh" style="padding-top:8px">Text from Project Gutenberg (eBook #${story.gutenbergID}), from ${esc(story.source)}. Narration by a LibriVox volunteer. Both are in the public domain.</p>
       </div></div>`;
     },
     actions: {
@@ -227,17 +227,17 @@ function stageDate(o, i) {
   return "By " + monthDay(addDays(o.placedAt, 7));
 }
 function kitContents() {
-  const row = (ic, t, d) => `<div class="row g12 top"><span class="cg" style="width:26px;display:grid;place-items:center">${icon(ic, 20)}</span><div class="col g2"><div class="md f16 c1">${t}</div><div class="bd f14 c2">${d}</div></div></div>`;
+  const row = (ic, t, d) => `<div class="row g12 top"><span class="cg" style="width:26px;display:grid;place-items:center">${icon(ic, 20)}</span><div class="col g2"><div class="md f16 c1">${t}</div><div class="bd f16 c2">${d}</div></div></div>`;
   return `<div class="col g10">${row("square.grid.3x3", "Sand tracing tray", "With a wooden stylus and three pattern cards")}${row("books.vertical", "Two short-story paperbacks", "From this month’s stories")}${row("circle.hexagongrid", "Three quiet fidget toys", "Soft, silent, made for restless hands")}</div>`;
 }
 function orderCardHTML(o, showActions) {
   const st = stage(o), next = nextShipDate(o);
   return `<div class="card col g12 p16">
     <div class="row between"><div class="md f16 c1">Order ${esc(o.number)}</div><div class="bd f16 c1">${dollars(o.totalCents)}</div></div>
-    <div class="bd f14 c3">Placed ${abbrevDate(o.placedAt)} · ${esc(o.paymentSummary)}</div>
-    <div class="col g8">${STAGES.map((l, i) => `<div class="row g10"><i style="width:10px;height:10px;border-radius:5px;background:${i <= st ? "var(--gold)" : "var(--outline)"}"></i><span class="bd f14 grow ${i <= st ? "c1" : "c3"}">${l}</span><span class="bd f14 c3">${stageDate(o, i)}</span></div>`).join("")}</div>
+    <div class="bd f16 c3">Placed ${abbrevDate(o.placedAt)} · ${esc(o.paymentSummary)}</div>
+    <div class="col g8">${STAGES.map((l, i) => `<div class="row g10"><i style="width:10px;height:10px;border-radius:5px;background:${i <= st ? "var(--gold)" : "var(--outline)"}"></i><span class="bd f16 grow ${i <= st ? "c1" : "c3"}">${l}</span><span class="bd f16 c3">${stageDate(o, i)}</span></div>`).join("")}</div>
     ${o.plan === "monthly" ? `<div class="hair"></div>
-      <div class="bd f14 c2">${o.isActive && next ? `Monthly plan · next box ships ${abbrevDate(next)}${o.skipNextBox ? " (one box skipped)" : ""}` : "Monthly plan cancelled. No more charges."}</div>
+      <div class="bd f16 c2">${o.isActive && next ? `Monthly plan · next box ships ${abbrevDate(next)}${o.skipNextBox ? " (one box skipped)" : ""}` : "Monthly plan cancelled. No more charges."}</div>
       ${showActions ? `<div class="row g10">${o.isActive ? `<button class="btn secondary grow" data-act="skip" data-id="${o.id}">${o.skipNextBox ? "Undo skip" : "Skip next box"}</button><button class="btn secondary grow" data-act="cancelPlan" data-id="${o.id}" aria-label="Cancel monthly plan">Cancel monthly</button>` : `<button class="btn secondary grow" data-act="restart" data-id="${o.id}">Restart monthly</button>`}</div>` : ""}` : ""}
   </div>`;
 }
@@ -259,9 +259,9 @@ function KitsHomeScreen() {
       return `<div class="sc pad-top"><div class="col g20 px16" style="padding-bottom:24px">
         <div style="padding-top:24px">${screenTitle("Kits", "Things you can hold. Fewer screens, more evening.")}</div>
         <button class="card r22 clip" style="text-align:left" data-act="detail"><div class="art" style="height:150px"><img src="img/art-kit.png" alt=""></div>
-          <div class="col g8 p18"><div class="eb">Kit of the month · ${month}</div><div class="ttl f24">Quiet hands, slow evening</div><div class="bd f14 c2">${dollars(PRICE_CENTS)} with shipping and tax included. No food or drink.</div></div></button>
+          <div class="col g8 p18"><div class="eb">Kit of the month · ${month}</div><div class="ttl f24">Quiet hands, slow evening</div><div class="bd f16 c2">${dollars(PRICE_CENTS)} with shipping and tax included. No food or drink.</div></div></button>
         <button class="btn primary full" data-act="get">Get this kit</button>
-        <button class="card row p16" style="text-align:left" data-act="orders"><div class="col g3 grow"><div class="ttl f20">Your orders</div><div class="bd f14 c2">${orders.length ? "Track a delivery, skip or cancel" : "Nothing ordered yet"}</div></div><span class="c2">${icon("chevron.right")}</span></button>
+        <button class="card row p16" style="text-align:left" data-act="orders"><div class="col g3 grow"><div class="ttl f20">Your orders</div><div class="bd f16 c2">${orders.length ? "Track a delivery, skip or cancel" : "Nothing ordered yet"}</div></div><span class="c2">${icon("chevron.right")}</span></button>
       </div></div>`;
     },
     actions: { detail() { Nav.push(KitDetailScreen(), "kits"); }, get: startCheckout, orders() { Nav.push(OrdersScreen(), "kits"); } },
@@ -276,7 +276,7 @@ function KitDetailScreen() {
         <h1 class="ttl f28">Quiet hands, slow evening</h1>
         <p class="bd f16 c2 lh">A box for the evenings you’d rather not look at a screen. Trace the sand tray while a story plays, or read one of the paperbacks in bed.</p>
         <div class="card p16">${kitContents()}</div>
-        <div class="col g6"><div class="md f16 c1">${dollars(PRICE_CENTS)} · shipping and tax included</div><div class="bd f14 c2">Same price once or monthly. No discounts to chase, no add-ons.</div></div>
+        <div class="col g6"><div class="md f16 c1">${dollars(PRICE_CENTS)} · shipping and tax included</div><div class="bd f16 c2">Same price once or monthly. No discounts to chase, no add-ons.</div></div>
       </div></div><div class="act"><button class="btn primary full" data-act="get">Get this kit</button></div>`;
     },
     actions: { get: startCheckout },
@@ -288,7 +288,7 @@ function HowOftenScreen() {
     render() {
       const opt = (plan, title, detail) => { const on = Checkout.plan === plan; return `<button class="card row g12 top p16" style="text-align:left;${on ? "box-shadow:inset 0 0 0 1.5px var(--gold)" : ""}" data-act="plan" data-v="${plan}" aria-pressed="${on}">
         <span style="color:${on ? "var(--gold)" : "var(--outline2)"}">${icon(on ? "largecircle.fill.circle" : "circle", 22)}</span>
-        <div class="col g4 grow"><div class="row between g8"><div class="ttl f20">${title}</div><div class="md f16 c1">${dollars(PRICE_CENTS)}${plan === "monthly" ? " / month" : ""}</div></div><div class="bd f14 c2">${detail}</div></div></button>`; };
+        <div class="col g4 grow"><div class="row between g8"><div class="ttl f20">${title}</div><div class="md f16 c1">${dollars(PRICE_CENTS)}${plan === "monthly" ? " / month" : ""}</div></div><div class="bd f16 c2">${detail}</div></div></button>`; };
       return `<div class="sc"><div class="col g16 p16">${screenTitle("How often?", "Same price either way. No discounts to chase.")}
         ${opt("once", "Just this once", "One box. Nothing recurring.")}${opt("monthly", "Every month", "A new box each month. We’ll remind you 3 days before it ships. Skip or cancel anytime.")}</div></div>
         <div class="act"><button class="btn primary full" data-act="next">Continue</button></div>`;
@@ -303,7 +303,7 @@ function BagScreen() {
     navTitle: "Your bag",
     render() {
       return `<div class="sc"><div class="col g16 p16">
-        <div class="card row g14 p14"><div class="art" style="width:90px;height:70px;border-radius:10px;flex-shrink:0"><img src="img/art-kit.png" alt=""></div><div class="col g3"><div class="ttl f20">Quiet hands, slow evening</div><div class="bd f14 c2">${Checkout.plan === "monthly" ? "Every month" : "Just this once"}</div></div></div>
+        <div class="card row g14 p14"><div class="art" style="width:90px;height:70px;border-radius:10px;flex-shrink:0"><img src="img/art-kit.png" alt=""></div><div class="col g3"><div class="ttl f20">Quiet hands, slow evening</div><div class="bd f16 c2">${Checkout.plan === "monthly" ? "Every month" : "Just this once"}</div></div></div>
         <div class="card col g8 p16">${line("Kit", dollars(PRICE_CENTS))}${line("Shipping", "Included")}${line("Tax", "Included")}<div class="hair"></div>${line("Total today", dollars(PRICE_CENTS), true)}</div>
       </div></div><div class="act"><button class="btn primary full" data-act="next">Continue to shipping</button></div>`;
     },
@@ -311,7 +311,7 @@ function BagScreen() {
   };
 }
 function field(id, label, value, error, attrs = "") {
-  return `<div class="field${error ? " err" : ""}"><label class="md f14 c2" for="${id}">${esc(label)}</label><input id="${id}" value="${esc(value)}" ${attrs}${error ? ` aria-describedby="${id}-e" aria-invalid="true"` : ""}>${error ? `<div class="e" id="${id}-e">${icon("exclamationmark.circle")}${esc(error)}</div>` : ""}</div>`;
+  return `<div class="field${error ? " err" : ""}"><label class="md f16 c2" for="${id}">${esc(label)}</label><input id="${id}" value="${esc(value)}" ${attrs}${error ? ` aria-describedby="${id}-e" aria-invalid="true"` : ""}>${error ? `<div class="e" id="${id}-e">${icon("exclamationmark.circle")}${esc(error)}</div>` : ""}</div>`;
 }
 function ShippingScreen() {
   const sc = {
@@ -319,14 +319,14 @@ function ShippingScreen() {
     render() {
       const a = Checkout.address, e = Checkout.addressErrors;
       return `<div class="sc"><form class="col g14 p16" onsubmit="return false">
-        <div class="bd f14 c3">Step 1 of 3</div><h1 class="ttl f24">Where should it go?</h1>
+        <div class="bd f16 c3">Step 1 of 3</div><h1 class="ttl f24">Where should it go?</h1>
         ${field("f-name", "Full name", a.name, e.name, 'autocomplete="name" data-k="name"')}
         ${field("f-street", "Street address", a.street, e.street, 'autocomplete="address-line1" data-k="street"')}
         ${field("f-apt", "Apartment, suite (optional)", a.apartment, null, 'autocomplete="address-line2" data-k="apartment"')}
         ${field("f-city", "City", a.city, e.city, 'autocomplete="address-level2" data-k="city"')}
         <div class="row g12 top"><div style="width:120px">${field("f-state", "State", a.state, e.state, 'autocomplete="address-level1" autocapitalize="characters" data-k="state"')}</div><div class="grow">${field("f-zip", "ZIP code", a.zip, e.zip, 'autocomplete="postal-code" inputmode="numeric" data-k="zip"')}</div></div>
         <div class="row g12"><span class="bd f16 c1 grow">Remember this address on this phone</span>${toggle("saveAddr", Checkout.saveAddress, "Remember this address on this phone")}</div>
-        <div class="bd f14 c3">Ships within the US. Arrives in 3–7 days.</div>
+        <div class="bd f16 c3">Ships within the US. Arrives in 3–7 days.</div>
       </form></div><div class="act"><button class="btn primary full" data-act="next">Continue to payment</button></div>`;
     },
     mounted(el) { el.querySelectorAll("input[data-k]").forEach(i => i.addEventListener("input", () => { Checkout.address[i.dataset.k] = i.value; })); },
@@ -346,8 +346,8 @@ function PaymentScreen() {
     render() {
       const c = Checkout, e = c.cardErrors;
       return `<div class="sc"><form class="col g14 p16" onsubmit="return false">
-        <div class="bd f14 c3">Step 2 of 3</div><h1 class="ttl f24">Payment</h1>
-        <div class="row g10 top p12" style="border-radius:12px;background:rgba(246,206,135,.12)"><span class="cg">${icon("testtube.2", 20)}</span><span class="bd f14 c1 lh">Beta test mode: no money is taken. Type any card number, date and code you like.</span></div>
+        <div class="bd f16 c3">Step 2 of 3</div><h1 class="ttl f24">Payment</h1>
+        <div class="row g10 top p12" style="border-radius:12px;background:rgba(246,206,135,.12)"><span class="cg">${icon("testtube.2", 20)}</span><span class="bd f16 c1 lh">Beta test mode: no money is taken. Type any card number, date and code you like.</span></div>
         ${field("f-card", "Card number", c.cardNumber, e.number, 'autocomplete="cc-number" inputmode="numeric" data-k="cardNumber"')}
         <div class="row g12 top"><div class="grow">${field("f-exp", "Expiry (MM/YY)", c.expiry, e.expiry, 'autocomplete="cc-exp" inputmode="numeric" data-k="expiry"')}</div><div style="width:140px">${field("f-cvc", "Security code", c.cvc, e.cvc, 'autocomplete="cc-csc" inputmode="numeric" maxlength="4" data-k="cvc"')}</div></div>
         ${field("f-cname", "Name on card", c.cardName, e.cardName, 'autocomplete="cc-name" data-k="cardName"')}
@@ -377,16 +377,16 @@ function ReviewScreen() {
   const sc = {
     navTitle: "Checkout",
     render() {
-      const c = Checkout, row = (t, v, step) => `<div class="card r14 row top p14"><div class="col g3 grow"><div class="md f14 c2">${t}</div><div class="bd f16 c1">${esc(v)}</div></div>${step ? `<button class="md f14 cw" style="min-height:32px" data-act="change" data-step="${step}" aria-label="Change ${t.toLowerCase()}">Change</button>` : ""}</div>`;
+      const c = Checkout, row = (t, v, step) => `<div class="card r14 row top p14"><div class="col g3 grow"><div class="md f16 c2">${t}</div><div class="bd f16 c1">${esc(v)}</div></div>${step ? `<button class="md f16 cw" style="min-height:32px" data-act="change" data-step="${step}" aria-label="Change ${t.toLowerCase()}">Change</button>` : ""}</div>`;
       return `<div class="sc"><div class="col g14 p16">
-        <div class="bd f14 c3">Step 3 of 3</div><h1 class="ttl f24">Review</h1>
+        <div class="bd f16 c3">Step 3 of 3</div><h1 class="ttl f24">Review</h1>
         ${row("Kit", c.plan === "monthly" ? "Quiet hands, slow evening · every month" : "Quiet hands, slow evening · once", "often")}
         ${row("Ship to", `${c.address.name}, ${oneLine(c.address)}`, "shipping")}
         ${row("Arrives", `${fmt(addDays(new Date(), 3))} – ${fmt(addDays(new Date(), 7))}`)}
         ${row("Pay with", paymentSummary(), "payment")}
-        <p class="bd f14 c2">${c.plan === "monthly" ? `${dollars(PRICE_CENTS)} today, then ${dollars(PRICE_CENTS)} each month. Cancel anytime in Profile.` : "One-time purchase. Nothing recurring."}</p>
-        ${c.paymentFailure ? `<div class="row g8 top p12 bd f14 cw" style="border-radius:12px;background:rgba(226,142,120,.12)">${icon("exclamationmark.triangle", 18)}${esc(c.paymentFailure)}</div>` : ""}
-      </div></div><div class="act"><button class="btn primary full" data-act="pay"${c.isPaying ? " disabled" : ""}>${c.isPaying ? "Confirming…" : `Place order · ${dollars(PRICE_CENTS)}`}</button><div class="bd f14 c3 center">Beta prototype: test mode, no real payment is taken.</div></div>`;
+        <p class="bd f16 c2">${c.plan === "monthly" ? `${dollars(PRICE_CENTS)} today, then ${dollars(PRICE_CENTS)} each month. Cancel anytime in Profile.` : "One-time purchase. Nothing recurring."}</p>
+        ${c.paymentFailure ? `<div class="row g8 top p12 bd f16 cw" style="border-radius:12px;background:rgba(226,142,120,.12)">${icon("exclamationmark.triangle", 18)}${esc(c.paymentFailure)}</div>` : ""}
+      </div></div><div class="act"><button class="btn primary full" data-act="pay"${c.isPaying ? " disabled" : ""}>${c.isPaying ? "Confirming…" : `Place order · ${dollars(PRICE_CENTS)}`}</button><div class="bd f16 c3 center">Beta prototype: test mode, no real payment is taken.</div></div>`;
     },
     actions: {
       change(b) {
@@ -431,7 +431,7 @@ function OrdersScreen() {
     navTitle: "Your orders",
     render() {
       const orders = Store.state.orders;
-      return `<div class="sc"><div class="col g14 p16">${orders.length ? orders.map(o => orderCardHTML(o, true)).join("") + `<p class="bd f14 c3">Beta: orders are saved on this phone. Payments ran in test mode.</p>`
+      return `<div class="sc"><div class="col g14 p16">${orders.length ? orders.map(o => orderCardHTML(o, true)).join("") + `<p class="bd f16 c3">Beta: orders are saved on this phone. Payments ran in test mode.</p>`
         : emptyState("shippingbox", "No orders yet", "When you get a kit, you can track it, skip a month or cancel here.")}</div></div>`;
     },
     actions: orderActions,
@@ -455,12 +455,12 @@ function ProfileScreen() {
     favorites() {
       const items = Store.state.favorites.map(activityItem).filter(Boolean);
       if (!items.length) return emptyState("heart", "No favorites yet", "Tap the heart on any activity or story to keep it here.", "Browse activities", "browse");
-      return `<div class="col g10"><p class="bd f14 c2 lh">Tap the star to make one your go-to. It sits at the top of Tonight.</p>${items.map(item => {
+      return `<div class="col g10"><p class="bd f16 c2 lh">Tap the star to make one your go-to. It sits at the top of Tonight.</p>${items.map(item => {
         const go = Store.state.goTo === item.id;
         return `<div class="card p16" style="position:relative;cursor:pointer;${go ? "box-shadow:inset 0 0 0 1.5px rgba(246,206,135,.7)" : ""}" data-act="openFav" data-id="${item.id}">
           <div class="row g16 top"><div class="art" style="width:80px;height:109px;border-radius:4px;flex-shrink:0"><img src="${item.art}" alt=""></div>
           <div class="col g10 grow" style="padding-right:40px"><div class="row g4" style="flex-wrap:wrap">${item.tags.map(t => tag(...t)).join("")}</div><div class="ttl f20">${esc(item.title)}</div>
-          ${go ? `<div class="row g5 md f14 cg">${icon("star.fill", 15)}Your go-to</div>` : `<div class="bd f14 c2 one">${esc(item.subtitle)}</div>`}</div></div>
+          ${go ? `<div class="row g5 md f16 cg">${icon("star.fill", 15)}Your go-to</div>` : `<div class="bd f16 c2 one">${esc(item.subtitle)}</div>`}</div></div>
           <div class="col" style="position:absolute;top:6px;right:6px"><button class="ib" data-act="unfav" data-id="${item.id}" aria-label="Remove ${esc(item.title)} from favorites">${icon("heart.fill")}</button>
           <button class="ib" style="color:${go ? "var(--gold)" : "var(--text2)"}" data-act="goto" data-id="${item.id}" aria-label="${go ? `${esc(item.title)} is your go-to` : `Make ${esc(item.title)} your go-to`}">${icon(go ? "star.fill" : "star")}</button></div></div>`;
       }).join("")}</div>`;
@@ -473,7 +473,7 @@ function ProfileScreen() {
           <div class="col g3 grow"><div class="ttl f20" style="padding-right:30px">${o.plan === "monthly" ? "Komorebi Monthly Kit" : "Komorebi Kit"}</div><div class="bd f16 c1">Purchased on ${new Date(o.placedAt).toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}</div>
           ${o.plan === "monthly" ? `<div class="row g8" style="margin-top:4px"><span class="bd f16 c1 grow">Monthly Subscription</span>${toggle("sub-" + o.id, o.isActive, "Monthly Subscription").replace('data-act="sub-' + o.id + '"', `data-act="sub" data-id="${o.id}"`)}</div>` : `<div class="bd f16 c2">One-time box</div>`}</div>
           <button class="ib" style="position:absolute;top:4px;right:4px;width:44px" data-act="manage" aria-label="Manage order ${esc(o.number)}">${icon("pencil", 17)}</button></div>`).join("")}
-        <p class="bd f14 c3 center">Beta: purchases are saved on this phone. Payments ran in test mode.</p></div>`;
+        <p class="bd f16 c3 center">Beta: purchases are saved on this phone. Payments ran in test mode.</p></div>`;
     },
     actions: {
       settings() { Nav.push(SettingsScreen(), "profile"); },
@@ -498,7 +498,7 @@ function ProfileScreen() {
 function SettingsScreen() {
   const DAYS = [[1, "S", "Sunday"], [2, "M", "Monday"], [3, "T", "Tuesday"], [4, "W", "Wednesday"], [5, "T", "Thursday"], [6, "F", "Friday"], [7, "S", "Saturday"]];
   const group = inner => `<div class="card r14 col">${inner}</div>`;
-  const srow = (title, detail, trailing, act) => `<${act ? `button data-act="${act}"` : "div"} class="srow"><div class="tx"><span class="bd f16 c1">${esc(title)}</span>${detail ? `<span class="bd f14 c2">${esc(detail)}</span>` : ""}</div>${trailing}</${act ? "button" : "div"}>`;
+  const srow = (title, detail, trailing, act) => `<${act ? `button data-act="${act}"` : "div"} class="srow"><div class="tx"><span class="bd f16 c1">${esc(title)}</span>${detail ? `<span class="bd f16 c2">${esc(detail)}</span>` : ""}</div>${trailing}</${act ? "button" : "div"}>`;
   const toMin = v => { const [h, m] = v.split(":").map(Number); return h * 60 + m; };
   const toTime = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   const sc = {
@@ -506,25 +506,25 @@ function SettingsScreen() {
     render() {
       const s = Store.state, ev = s.evening, st = s.settings, perm = Prompts.permission;
       return `<div class="sc"><div class="col g14 px16" style="padding-bottom:30px">
-        <h2 class="ttl f20">Notification Preferences</h2>
-        <p class="bd f14 c2 lh">Choose your wind-down time. When it starts, you can get one quiet notification suggesting your go-to activity. Never streaks.</p>
-        ${perm === "denied" && ev.isOn && ev.style === "notification" ? `<div class="row g10 top p12" style="border-radius:12px;background:rgba(226,142,120,.12)"><span class="cw">${icon("bell.slash", 20)}</span><span class="bd f14 c1 lh">Notifications are off for Komorebi in this browser.</span></div>` : ""}
+        <h2 class="ttl f20" style="padding-top:20px">Notification Preferences</h2>
+        <p class="bd f16 c2 lh">Choose your wind-down time. When it starts, you can get one quiet notification suggesting your go-to activity. Never streaks.</p>
+        ${perm === "denied" && ev.isOn && ev.style === "notification" ? `<div class="row g10 top p12" style="border-radius:12px;background:rgba(226,142,120,.12)"><span class="cw">${icon("bell.slash", 20)}</span><span class="bd f16 c1 lh">Notifications are off for Komorebi in this browser.</span></div>` : ""}
         <div class="col g12">
+          ${group(srow("Quiet notification", "One notification with no sound when your wind-down time starts", toggle("evNote", ev.isOn && ev.style === "notification", "Quiet notification")) + (ev.isOn && ev.style === "notification" ? `<div class="divider"></div>${srow("Send a preview", "Arrives in 5 seconds", `<span class="cg">${icon("paperplane")}</span>`, "preview")}` : ""))}
           ${group(srow("Scheduled", null, toggle("evOn", ev.isOn, "Scheduled")))}
           <div class="col g12" style="${ev.isOn ? "" : "opacity:.45;pointer-events:none"}">
             ${group(`<button class="srow" data-act="days" data-v="every" style="min-height:50px"><span class="bd f16 c1 grow">Every Day</span>${ev.days === "every" ? icon("checkmark") : ""}</button><div class="divider"></div>
               <button class="srow" data-act="days" data-v="custom" style="min-height:50px"><span class="bd f16 c1 grow">Customize Days</span>${ev.days === "custom" ? icon("checkmark") : ""}</button>
-              ${ev.days === "custom" ? `<div class="row g4 p12">${DAYS.map(([n, l, full]) => { const on = ev.customDays.includes(n); return `<button class="md f14" style="flex:1;height:44px;max-width:44px;margin:0 auto;border-radius:22px;${on ? "background:var(--gold);color:var(--bg)" : "box-shadow:inset 0 0 0 1px var(--outline);color:var(--text2)"}" data-act="day" data-v="${n}" aria-label="${full}" aria-pressed="${on}">${l}</button>`; }).join("")}</div>` : ""}`)}
+              ${ev.days === "custom" ? `<div class="row g4 p12">${DAYS.map(([n, l, full]) => { const on = ev.customDays.includes(n); return `<button class="md f16" style="flex:1;height:44px;max-width:44px;margin:0 auto;border-radius:22px;${on ? "background:var(--gold);color:var(--bg)" : "box-shadow:inset 0 0 0 1px var(--outline);color:var(--text2)"}" data-act="day" data-v="${n}" aria-label="${full}" aria-pressed="${on}">${l}</button>`; }).join("")}</div>` : ""}`)}
             ${group(`<label class="srow" style="min-height:52px"><span class="bd f16 c1 grow">From</span><input type="time" id="evFrom" value="${toTime(ev.startMinutes)}"></label><div class="divider"></div><label class="srow" style="min-height:52px"><span class="bd f16 c1 grow">Until</span><input type="time" id="evUntil" value="${toTime(ev.endMinutes)}"></label>`)}
-            ${group(srow("Quiet notification", "One notification with no sound when your wind-down time starts", toggle("evNote", ev.style === "notification", "Quiet notification")) + (ev.style === "notification" ? `<div class="divider"></div>${srow("Send a preview", "Arrives in 5 seconds", `<span class="cg">${icon("paperplane")}</span>`, "preview")}` : ""))}
           </div>
         </div>
 
         <h2 class="ttl f20" style="padding-top:10px">Accessibility</h2>
         ${group(`<div class="col g10 p16"><span class="bd f16 c1">Text size</span>${textSizeSlider("tSize", s.textStep)}</div><div class="divider"></div>
-          <div class="col g10 p16"><span class="bd f16 c1">Activity light</span><span class="bd f14 c2">Dark sand for night, or lighter sand</span>${pill("light", [["night", "Night"], ["bright", "Bright"], ["matchPhone", "Match phone"]], st.gardenLight, "Activity light")}</div><div class="divider"></div>
-          <div class="col g10 p16"><span class="bd f16 c1">Reduce motion</span><span class="bd f14 c2">Soft fades instead of sliding, zooming or spinning</span>${pill("motion", [["followPhone", "Match phone"], ["on", "On"], ["off", "Off"]], st.reduceMotion, "Reduce motion")}</div>`)}
-        ${group(`<div class="col g10 p16"><span class="bd f16 c1">Steady touch</span><span class="bd f14 c2 lh">Smooths shaky or tremoring hands wherever you draw, trace or rake. Steadiest is on by default, so nobody has to ask for it.</span>${pill("steady", [["off", "Off"], ["gentle", "Gentle"], ["strong", "Strong"], ["steadiest", "Steadiest"]], st.steady, "Steady touch")}</div><div class="divider"></div>
+          <div class="col g10 p16"><span class="bd f16 c1">Activity light</span><span class="bd f16 c2">Dark sand for night, or lighter sand</span>${pill("light", [["night", "Night"], ["bright", "Bright"], ["matchPhone", "Match phone"]], st.gardenLight, "Activity light")}</div><div class="divider"></div>
+          <div class="col g10 p16"><span class="bd f16 c1">Reduce motion</span><span class="bd f16 c2">Soft fades instead of sliding, zooming or spinning</span>${pill("motion", [["followPhone", "Match phone"], ["on", "On"], ["off", "Off"]], st.reduceMotion, "Reduce motion")}</div>`)}
+        ${group(`<div class="col g10 p16"><span class="bd f16 c1">Steady touch</span><span class="bd f16 c2 lh">Smooths shaky or tremoring hands wherever you draw, trace or rake. Steadiest is on by default, so nobody has to ask for it.</span>${pill("steady", [["off", "Off"], ["gentle", "Gentle"], ["strong", "Strong"], ["steadiest", "Steadiest"]], st.steady, "Steady touch")}</div><div class="divider"></div>
           ${srow("One-tap raking", "Buttons in the sand garden that rake lines and rings for you. Helpful with VoiceOver or Switch Control.", toggle("oneTap", st.oneTapRaking, "One-tap raking"))}<div class="divider"></div>
           ${srow("Tap instead of hold", "Any press-and-hold, like releasing a lantern, becomes a single tap", toggle("tapHold", st.tapInsteadOfHold, "Tap instead of hold"))}`)}
         ${group(`${srow("Gentle sounds", "Soft taps, page turns, chimes", toggle("gentle", st.gentleSounds, "Gentle sounds"))}<div class="divider"></div>
@@ -533,14 +533,13 @@ function SettingsScreen() {
           ${srow("Haptics", "Light taps on supported phones", toggle("hap", st.haptics, "Haptics"))}`)}
 
         <h2 class="ttl f20" style="padding-top:10px">Lines you kept</h2>
-        ${group(s.keptLines.length ? s.keptLines.map((l, i) => { const st2 = Library.story(l.storyID); return `${i ? '<div class="divider"></div>' : ""}<div class="row top p16 g8"><div class="col g4 grow"><span style="font:400 calc(16px*var(--t))/1.5 var(--serif)" class="c1">“${esc(l.text)}”</span>${st2 ? `<span class="bd f14 c3">${esc(st2.title)} · ${esc(st2.author)}</span>` : ""}</div><button class="ib c3" data-act="letgo" data-id="${l.id}" aria-label="Let go of this line">${icon("xmark", 18)}</button></div>`; }).join("")
+        ${group(s.keptLines.length ? s.keptLines.map((l, i) => { const st2 = Library.story(l.storyID); return `${i ? '<div class="divider"></div>' : ""}<div class="row top p16 g8"><div class="col g4 grow"><span style="font:400 calc(16px*var(--t))/1.5 var(--serif)" class="c1">“${esc(l.text)}”</span>${st2 ? `<span class="bd f16 c3">${esc(st2.title)} · ${esc(st2.author)}</span>` : ""}</div><button class="ib c3" data-act="letgo" data-id="${l.id}" aria-label="Let go of this line">${icon("xmark", 18)}</button></div>`; }).join("")
           : srow("Nothing kept yet", "When you finish a story, you can keep a line you liked.", ""))}
 
         <h2 class="ttl f20" style="padding-top:10px">More</h2>
         ${group(`${srow("Your orders", "Track, skip or cancel", `<span class="c2">${icon("chevron.right")}</span>`, "orders")}<div class="divider"></div>
           ${srow("About & credits", "Stories, narration, privacy", `<span class="c2">${icon("chevron.right")}</span>`, "about")}<div class="divider"></div>
           ${srow("Erase everything", "Favorites, progress, orders and settings on this phone", `<span class="cw">${icon("trash")}</span>`, "erase")}`)}
-        <p class="bd f14 c3 center" style="padding-top:8px">Lantern thoughts are never saved. No streaks, no history.</p>
       </div></div>`;
     },
     mounted(el) {
@@ -554,7 +553,7 @@ function SettingsScreen() {
       evOn() { const on = !Store.state.evening.isOn; Store.update(s => { s.evening.isOn = on; }); if (on && Store.state.evening.style === "notification" && Prompts.permission === "notDetermined") Prompts.request(); },
       days(b) { Store.update(s => { s.evening.days = b.dataset.v; }); Haptics.selection(); },
       day(b) { const n = +b.dataset.v; Store.update(s => { const d = s.evening.customDays; const i = d.indexOf(n); i >= 0 ? d.splice(i, 1) : d.push(n); }); Haptics.selection(); },
-      evNote() { const on = Store.state.evening.style !== "notification"; Store.update(s => { s.evening.style = on ? "notification" : "widget"; }); if (on && Prompts.permission === "notDetermined") Prompts.request(); },
+      evNote() { const ev = Store.state.evening, on = !(ev.isOn && ev.style === "notification"); Store.update(s => { s.evening.style = on ? "notification" : "widget"; if (on) s.evening.isOn = true; }); if (on && Prompts.permission === "notDetermined") Prompts.request(); },
       preview() { if (Prompts.permission === "allowed") Prompts.sendPreview(); else Prompts.request(ok => ok ? Prompts.sendPreview() : toast("Notifications are off for Komorebi in this browser.")); },
       light(b) { Store.update(s => { s.settings.gardenLight = b.dataset.v; }); Sound.play("tap", 0.6); },
       motion(b) { Store.update(s => { s.settings.reduceMotion = b.dataset.v; }); Sound.play("tap", 0.6); },
@@ -576,11 +575,11 @@ function SettingsScreen() {
   return sc;
 }
 function AboutScreen() {
-  const g = (t, x) => `<div class="card r14 col g6 p16"><div class="ttl f20">${t}</div><div class="bd f14 c2 lh">${x}</div></div>`;
+  const g = (t, x) => `<div class="card r14 col g6 p16"><div class="ttl f20">${t}</div><div class="bd f16 c2 lh">${x}</div></div>`;
   return {
     navTitle: "About",
     render() {
-      return `<div class="sc"><div class="col g16 p16"><h1 class="ttl f28">Komorebi</h1><div class="bd f14 c2">Version 0.9 beta (web) · AIxD Project 3, Carnegie Mellon University</div>
+      return `<div class="sc"><div class="col g16 p16"><h1 class="ttl f28">Komorebi</h1><div class="bd f16 c2">Version 0.9 beta (web) · AIxD Project 3, Carnegie Mellon University</div>
         ${g("Stories", "Nine public-domain works from Project Gutenberg: Lafcadio Hearn’s Kwaidan (1904), Yei Theodora Ozaki’s Japanese Fairy Tales (1908), and Rabindranath Tagore’s Gitanjali (1912), The Gardener (1913) and The Hungry Stones and Other Stories (1916).")}
         ${g("Narration", "Read by LibriVox volunteers. LibriVox recordings are in the public domain.")}
         ${g("Your privacy", "Everything Komorebi remembers stays on this device: favorites, reading places, kept lines, your garden, orders and settings. Lantern thoughts are never stored. The microphone is only used during Lantern release to notice one breath, and nothing is recorded.")}
@@ -608,7 +607,7 @@ function OnboardingScreen(done) {
           <div class="card r14 col"><div class="srow"><span class="bd f16 c1 grow">Send me a gentle evening prompt</span>${toggle("want", o.wantsPrompt, "Send me a gentle evening prompt")}</div><div class="divider"></div>
           <label class="srow" style="${o.wantsPrompt ? "" : "opacity:.4"}"><span class="bd f16 c1 grow">Around</span><input type="time" id="obTime" value="${o.time}"${o.wantsPrompt ? "" : " disabled"}></label></div></div>`;
       return `<div class="col" style="height:100%;padding-top:var(--st);padding-bottom:calc(var(--sb) + 16px);background:var(--bg)">
-        <div class="row px16" style="height:52px">${st > 0 ? `<button class="ib" data-act="back" aria-label="Back">${icon("chevron.left")}</button>` : ""}<span class="grow"></span>${st > 0 && st < 4 ? `<span class="bd f14 c3">${st} of 3</span><span class="grow"></span>` : ""}<button class="btn ghost" data-act="skip">Skip for now</button></div>
+        <div class="row px16" style="height:52px">${st > 0 ? `<button class="ib" data-act="back" aria-label="Back">${icon("chevron.left")}</button>` : ""}<span class="grow"></span>${st > 0 && st < 4 ? `<span class="bd f16 c3">${st} of 3</span><span class="grow"></span>` : ""}<button class="btn ghost" data-act="skip">Skip for now</button></div>
         <div class="col" style="flex:1;padding:0 20px;min-height:0">${body}</div>
         <div style="padding:0 20px"><button class="btn primary full" data-act="next">${st === 0 ? "Begin" : st === 3 ? "Start my evenings" : "Continue"}</button></div></div>`;
     },

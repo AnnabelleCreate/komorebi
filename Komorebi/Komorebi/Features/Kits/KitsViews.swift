@@ -71,7 +71,7 @@ struct KitContents: View {
             Image(systemName: icon).foregroundStyle(Palette.gold).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(KFont.medium(16)).foregroundStyle(Palette.text)
-                Text(detail).font(KFont.body(14)).foregroundStyle(Palette.text2)
+                Text(detail).font(KFont.body(16)).foregroundStyle(Palette.text2)
             }
         }
         .accessibilityElement(children: .combine)
@@ -94,7 +94,7 @@ struct KitsHome: View {
                             Eyebrow(text: "Kit of the month · \(Date().formatted(.dateTime.month(.wide)))")
                             Text("Quiet hands, slow evening").font(KFont.title(24)).foregroundStyle(Palette.text)
                             Text("\(CheckoutModel.priceCents.dollars) with shipping and tax included. No food or drink.")
-                                .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                                .font(KFont.body(16)).foregroundStyle(Palette.text2)
                         }
                         .padding(18)
                     }
@@ -110,7 +110,7 @@ struct KitsHome: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Your orders").font(KFont.heading(20)).foregroundStyle(Palette.text)
                             Text(store.state.orders.isEmpty ? "Nothing ordered yet" : "Track a delivery, skip or cancel")
-                                .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                                .font(KFont.body(16)).foregroundStyle(Palette.text2)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Palette.text2)
@@ -141,7 +141,7 @@ struct KitDetailView: View {
                 KitContents().padding(16).kCard()
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(CheckoutModel.priceCents.dollars) · shipping and tax included").font(KFont.medium(16)).foregroundStyle(Palette.text)
-                    Text("Same price once or monthly. No discounts to chase, no add-ons.").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    Text("Same price once or monthly. No discounts to chase, no add-ons.").font(KFont.body(16)).foregroundStyle(Palette.text2)
                 }
             }
             .padding(.horizontal, 16)
@@ -185,7 +185,7 @@ struct HowOftenView: View {
                         Spacer()
                         Text(CheckoutModel.priceCents.dollars + (plan == .monthly ? " / month" : "")).font(KFont.medium(16)).foregroundStyle(Palette.text)
                     }
-                    Text(detail).font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    Text(detail).font(KFont.body(16)).foregroundStyle(Palette.text2)
                 }
             }
             .padding(16)
@@ -207,7 +207,7 @@ struct BagView: View {
                     ArtImage(name: "art-kit").frame(width: 90, height: 70).clipShape(RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Quiet hands, slow evening").font(KFont.heading(20)).foregroundStyle(Palette.text)
-                        Text(model.plan == .monthly ? "Every month" : "Just this once").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        Text(model.plan == .monthly ? "Every month" : "Just this once").font(KFont.body(16)).foregroundStyle(Palette.text2)
                     }
                 }
                 .padding(14)
@@ -250,7 +250,7 @@ struct CheckoutField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(label).font(KFont.medium(14)).foregroundStyle(Palette.text2)
+            Text(label).font(KFont.medium(16)).foregroundStyle(Palette.text2)
             TextField("", text: $text)
                 .font(KFont.body(16))
                 .foregroundStyle(Palette.text)
@@ -265,7 +265,7 @@ struct CheckoutField: View {
                 .accessibilityLabel(label)
                 .accessibilityHint(error ?? "")
             if let error {
-                Label(error, systemImage: "exclamationmark.circle").font(KFont.body(14)).foregroundStyle(Palette.warm)
+                Label(error, systemImage: "exclamationmark.circle").font(KFont.body(16)).foregroundStyle(Palette.warm)
             }
         }
     }
@@ -277,7 +277,7 @@ struct ShippingView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Step 1 of 3").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                Text("Step 1 of 3").font(KFont.body(16)).foregroundStyle(Palette.text3)
                 Text("Where should it go?").font(KFont.title(24)).foregroundStyle(Palette.text)
                 CheckoutField(label: "Full name", text: $model.address.name, error: model.addressErrors["name"], content: .name)
                 CheckoutField(label: "Street address", text: $model.address.street, error: model.addressErrors["street"], content: .streetAddressLine1)
@@ -290,7 +290,7 @@ struct ShippingView: View {
                 }
                 Toggle(isOn: $model.saveAddress) { Text("Remember this address on this phone").font(KFont.body(16)).foregroundStyle(Palette.text) }
                     .tint(Palette.gold)
-                Text("Ships within the US. Arrives in 3–7 days.").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                Text("Ships within the US. Arrives in 3–7 days.").font(KFont.body(16)).foregroundStyle(Palette.text3)
             }
             .padding(16)
         }
@@ -318,12 +318,12 @@ struct PaymentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Step 2 of 3").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                Text("Step 2 of 3").font(KFont.body(16)).foregroundStyle(Palette.text3)
                 Text("Payment").font(KFont.title(24)).foregroundStyle(Palette.text)
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "testtube.2").foregroundStyle(Palette.gold)
                     Text("Beta test mode: no money is taken. Type any card number, date and code you like.")
-                        .font(KFont.body(14)).foregroundStyle(Palette.text)
+                        .font(KFont.body(16)).foregroundStyle(Palette.text)
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Palette.gold.opacity(0.12)))
@@ -366,16 +366,16 @@ struct ReviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Step 3 of 3").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                Text("Step 3 of 3").font(KFont.body(16)).foregroundStyle(Palette.text3)
                 Text("Review").font(KFont.title(24)).foregroundStyle(Palette.text)
                 summaryRow("Kit", model.plan == .monthly ? "Quiet hands, slow evening · every month" : "Quiet hands, slow evening · once", step: .often)
                 summaryRow("Ship to", "\(model.address.name), \(model.address.oneLine)", step: .shipping)
                 summaryRow("Arrives", "\(Date().addingTimeInterval(3 * 86400).formatted(.dateTime.weekday().month().day())) – \(Date().addingTimeInterval(7 * 86400).formatted(.dateTime.weekday().month().day()))", step: nil)
                 summaryRow("Pay with", model.paymentSummary, step: .payment)
                 Text(model.plan == .monthly ? "\(CheckoutModel.priceCents.dollars) today, then \(CheckoutModel.priceCents.dollars) each month. Cancel anytime in Profile." : "One-time purchase. Nothing recurring.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 if let failure = model.paymentFailure {
-                    Label(failure, systemImage: "exclamationmark.triangle").font(KFont.body(14)).foregroundStyle(Palette.warm)
+                    Label(failure, systemImage: "exclamationmark.triangle").font(KFont.body(16)).foregroundStyle(Palette.warm)
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.warm.opacity(0.12)))
                 }
@@ -402,7 +402,7 @@ struct ReviewView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(model.isPaying)
-            Text("Beta prototype: test mode, no real payment is taken.").font(KFont.body(14)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity)
+            Text("Beta prototype: test mode, no real payment is taken.").font(KFont.body(16)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity)
         }
         .kScreen()
         .navigationTitle("Checkout")
@@ -412,7 +412,7 @@ struct ReviewView: View {
     private func summaryRow(_ title: String, _ value: String, step: KitStep?) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(KFont.medium(14)).foregroundStyle(Palette.text2)
+                Text(title).font(KFont.medium(16)).foregroundStyle(Palette.text2)
                 Text(value).font(KFont.body(16)).foregroundStyle(Palette.text)
             }
             Spacer()
@@ -420,7 +420,7 @@ struct ReviewView: View {
                 Button("Change") {
                     if let i = path.firstIndex(of: step) { path = Array(path.prefix(through: i)) }
                 }
-                .font(KFont.medium(14))
+                .font(KFont.medium(16))
                 .foregroundStyle(Palette.warm)
                 .accessibilityLabel("Change \(title.lowercased())")
             }
@@ -474,15 +474,15 @@ struct OrderCard: View {
                 Text(order.totalCents.dollars).font(KFont.body(16)).foregroundStyle(Palette.text)
             }
             Text("Placed \(order.placedAt.formatted(date: .abbreviated, time: .omitted)) · \(order.paymentSummary)")
-                .font(KFont.body(14)).foregroundStyle(Palette.text3)
+                .font(KFont.body(16)).foregroundStyle(Palette.text3)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(KitOrder.Stage.allCases, id: \.rawValue) { stage in
                     let reached = stage.rawValue <= order.stage.rawValue
                     HStack(spacing: 10) {
                         Circle().fill(reached ? Palette.gold : Palette.outline).frame(width: 10, height: 10)
-                        Text(stage.label).font(KFont.body(14)).foregroundStyle(reached ? Palette.text : Palette.text3)
+                        Text(stage.label).font(KFont.body(16)).foregroundStyle(reached ? Palette.text : Palette.text3)
                         Spacer()
-                        Text(stageDate(stage)).font(KFont.body(14)).foregroundStyle(Palette.text3)
+                        Text(stageDate(stage)).font(KFont.body(16)).foregroundStyle(Palette.text3)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(reached ? "done" : "")
@@ -492,9 +492,9 @@ struct OrderCard: View {
                 Rectangle().fill(Palette.outline).frame(height: 1)
                 if order.isActive, let next = order.nextShipDate {
                     Text("Monthly plan · next box ships \(next.formatted(date: .abbreviated, time: .omitted))\(order.skipNextBox ? " (one box skipped)" : "")")
-                        .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 } else {
-                    Text("Monthly plan cancelled. No more charges.").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    Text("Monthly plan cancelled. No more charges.").font(KFont.body(16)).foregroundStyle(Palette.text2)
                 }
                 if showActions {
                     HStack(spacing: 10) {
@@ -508,7 +508,7 @@ struct OrderCard: View {
                                 .buttonStyle(SecondaryButtonStyle())
                         }
                     }
-                    .font(KFont.medium(14))
+                    .font(KFont.medium(16))
                 }
             }
         }
@@ -551,7 +551,7 @@ struct OrdersView: View {
                                message: "When you get a kit, you can track it, skip a month or cancel here.")
                 } else {
                     ForEach(store.state.orders) { order in OrderCard(order: order, showActions: true) }
-                    Text("Beta: orders are saved on this phone. Payments ran in test mode.").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                    Text("Beta: orders are saved on this phone. Payments ran in test mode.").font(KFont.body(16)).foregroundStyle(Palette.text3)
                 }
             }
             .padding(16)

@@ -90,7 +90,7 @@ struct AppSettings: Codable, Equatable {
 
 struct ReadingComfort: Codable, Equatable {
     /// The reader's text size slider runs across this range, in points.
-    static let sizeRange: ClosedRange<Double> = 14...26
+    static let sizeRange: ClosedRange<Double> = 16...26
     static let defaultSize: Double = 18.5
     /// Sizes from the old five-step picker, so a size someone already chose carries over.
     private static let oldSizes: [Double] = [15, 17, 18.5, 20, 22]

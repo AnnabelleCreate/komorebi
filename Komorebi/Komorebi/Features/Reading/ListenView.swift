@@ -36,7 +36,7 @@ struct ListenView: View {
                                 .accessibilityHidden(true)
                             VStack(spacing: 6) {
                                 Text(story.title).font(KFont.heading(28)).foregroundStyle(Palette.text).multilineTextAlignment(.center)
-                                Text("\(story.author) · LibriVox recording").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                                Text("\(story.author) · LibriVox recording").font(KFont.body(16)).foregroundStyle(Palette.text2)
                             }
                             if let problem = player.problem, player.story?.id == story.id {
                                 problemCard(problem)
@@ -60,7 +60,7 @@ struct ListenView: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
                 Text("Audio keeps playing when your screen is off, and fades out gently.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text3)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 12)
@@ -158,7 +158,7 @@ struct ListenView: View {
                 Spacer()
                 Text("-" + max(0, player.duration - (scrubbing ? scrubValue : player.elapsed)).playbackTime)
             }
-            .font(KFont.body(14, relativeTo: .caption))
+            .font(KFont.body(16, relativeTo: .caption))
             .foregroundStyle(Palette.text2)
             .monospacedDigit()
         }
@@ -190,7 +190,7 @@ struct ListenView: View {
                     Haptics.shared.selection()
                 } label: {
                     Text(player.rate == 1 ? "1×" : String(format: "%.1f×", player.rate))
-                        .font(KFont.medium(14)).foregroundStyle(Palette.text)
+                        .font(KFont.medium(16)).foregroundStyle(Palette.text)
                         .frame(width: 48, height: 32)
                         .overlay(Capsule().strokeBorder(Palette.text.opacity(0.8)))
                         .frame(height: 44)
@@ -221,7 +221,7 @@ struct ListenView: View {
                         Text("Fades out in")
                         Text(timerInterval: Date()...max(Date(), end), countsDown: true).monospacedDigit()
                     }
-                    .font(KFont.body(14)).foregroundStyle(Palette.gold)
+                    .font(KFont.body(16)).foregroundStyle(Palette.gold)
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -233,7 +233,7 @@ struct ListenView: View {
                             Haptics.shared.selection()
                         } label: {
                             Text(option.label)
-                                .font(on ? KFont.medium(14) : KFont.body(14))
+                                .font(on ? KFont.medium(16) : KFont.body(16))
                                 .foregroundStyle(on ? Palette.background : Palette.text)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 36)
@@ -248,11 +248,11 @@ struct ListenView: View {
             }
             if player.sleepEndsAt != nil {
                 HStack {
-                    Text("Still awake? Add time").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    Text("Still awake? Add time").font(KFont.body(16)).foregroundStyle(Palette.text2)
                     Spacer()
                     ForEach([5.0, 15.0], id: \.self) { m in
                         Button { player.addTime(minutes: m) } label: {
-                            Text("+ \(Int(m)) min").font(KFont.medium(14)).foregroundStyle(Palette.gold)
+                            Text("+ \(Int(m)) min").font(KFont.medium(16)).foregroundStyle(Palette.gold)
                                 .padding(.horizontal, 14).frame(minHeight: 36)
                                 .overlay(Capsule().strokeBorder(Palette.gold))
                                 .frame(minHeight: 44)

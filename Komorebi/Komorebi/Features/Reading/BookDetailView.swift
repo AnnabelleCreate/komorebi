@@ -62,7 +62,7 @@ struct BookDetailView: View {
                 .padding(.top, 6)
 
                 Text("Text from Project Gutenberg (eBook #\(story.gutenbergID)), from \(story.source). Narration by a LibriVox volunteer. Both are in the public domain.")
-                    .font(KFont.body(14, relativeTo: .footnote))
+                    .font(KFont.body(16, relativeTo: .footnote))
                     .foregroundStyle(Palette.text3)
                     .padding(.top, 8)
             }

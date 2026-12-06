@@ -64,7 +64,7 @@ struct LoadingView: View {
                             .foregroundStyle(Palette.text)
                         if slow {
                             Text(slowMessage)
-                                .font(KFont.body(14))
+                                .font(KFont.body(16))
                                 .foregroundStyle(Palette.text2)
                                 .transition(.opacity)
                             if let slowActionTitle, let slowAction {

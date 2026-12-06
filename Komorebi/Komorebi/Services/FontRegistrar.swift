@@ -27,27 +27,31 @@ enum FontRegistrar {
 
 /// Komorebi type, from the Figma design system:
 /// display 32 Urbanist ExtraBold · heading-lg 28 / heading-md 24 / heading-sm 20 Urbanist Bold ·
-/// body-lg 18 and body-sm 16 Prompt Regular (Medium for bold) · caption 14 Prompt Regular.
+/// body-lg 18 and body-sm 16 Prompt Regular (Medium for bold). Nothing in the app is set below 16 pt:
+/// every size passed in is raised to at least `minimumSize`.
 /// The fonts are bundled (Resources/Fonts) and listed in Info.plist; every style scales with Dynamic Type.
 enum KFont {
+    /// The smallest text size anywhere in the app, before Dynamic Type scaling.
+    static let minimumSize: CGFloat = 16
+
     static func title(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        .custom(size >= 30 ? "Urbanist-ExtraBold" : "Urbanist-Bold", size: size, relativeTo: style)
+        .custom(size >= 30 ? "Urbanist-ExtraBold" : "Urbanist-Bold", size: max(size, minimumSize), relativeTo: style)
     }
 
     static func heading(_ size: CGFloat, relativeTo style: Font.TextStyle = .headline) -> Font {
-        .custom("Urbanist-Bold", size: size, relativeTo: style)
+        .custom("Urbanist-Bold", size: max(size, minimumSize), relativeTo: style)
     }
 
     static func body(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Prompt-Regular", size: size, relativeTo: style)
+        .custom("Prompt-Regular", size: max(size, minimumSize), relativeTo: style)
     }
 
     static func medium(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Prompt-Medium", size: size, relativeTo: style)
+        .custom("Prompt-Medium", size: max(size, minimumSize), relativeTo: style)
     }
 
     static func light(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Prompt-Light", size: size, relativeTo: style)
+        .custom("Prompt-Light", size: max(size, minimumSize), relativeTo: style)
     }
 
     /// Reading text in the person's chosen size: Literata for serif, Prompt for sans.

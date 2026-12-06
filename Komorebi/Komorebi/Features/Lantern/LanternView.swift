@@ -114,9 +114,9 @@ struct LanternView: View {
                 Text("A little less to carry.").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                 Text("Put a thought into a paper lantern. Let the river carry it for a while.")
                     .font(KFont.body(16)).foregroundStyle(Palette.text2)
-                Text("ABOUT THIS RITUAL").font(KFont.medium(14)).tracking(1.2).foregroundStyle(Palette.gold).padding(.top, 18)
+                Text("ABOUT THIS RITUAL").font(KFont.medium(16)).tracking(1.2).foregroundStyle(Palette.gold).padding(.top, 18)
                 Text("Inspired by tōrō nagashi, Japan’s lantern-floating custom of remembrance. This is a quiet, personal moment of letting go.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text2)
             }
             .padding(.horizontal, 16)
             .padding(.top, 16)
@@ -132,12 +132,12 @@ struct LanternView: View {
     private var noteCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("YOUR THOUGHT").font(KFont.medium(14, relativeTo: .caption)).tracking(1).foregroundStyle(Palette.gold)
+                Text("YOUR THOUGHT").font(KFont.medium(16, relativeTo: .caption)).tracking(1).foregroundStyle(Palette.gold)
                 Spacer()
                 if writing {
                     // Closes the keyboard, so the buttons below are easy to reach.
                     Button("Done") { writing = false }
-                        .font(KFont.medium(14, relativeTo: .caption))
+                        .font(KFont.medium(16, relativeTo: .caption))
                         .foregroundStyle(Palette.gold)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -176,12 +176,12 @@ struct LanternView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("What’s on your mind?").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                         Text("A worry, a thought, or a positive moment. How are you feeling today?")
-                            .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                            .font(KFont.body(16)).foregroundStyle(Palette.text2)
                         noteCard.padding(.top, 8)
                         HStack {
-                            Text("Not saved anywhere").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                            Text("Not saved anywhere").font(KFont.body(16)).foregroundStyle(Palette.text3)
                             Spacer()
-                            Text("\(thought.count)/\(limit)").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                            Text("\(thought.count)/\(limit)").font(KFont.body(16)).foregroundStyle(Palette.text3)
                                 .accessibilityLabel("\(limit - thought.count) characters left")
                         }
                         .id("noteEnd")
@@ -204,7 +204,7 @@ struct LanternView: View {
                         .buttonStyle(GhostButtonStyle())
                     if !writing {
                         Text("Your words disappear when you release them or leave this ritual.")
-                            .font(KFont.body(14)).foregroundStyle(Palette.text3).multilineTextAlignment(.center)
+                            .font(KFont.body(16)).foregroundStyle(Palette.text3).multilineTextAlignment(.center)
                             .transition(.opacity)
                     }
                 }
@@ -260,7 +260,7 @@ struct LanternView: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 Text("Blow softly. Let it go.").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text(releaseInstruction).font(KFont.body(14)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
+                Text(releaseInstruction).font(KFont.body(16)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
@@ -287,7 +287,7 @@ struct LanternView: View {
                 .accessibilityAction { release() }
             if store.state.settings.haptics {
                 Label("Gentle haptics on", systemImage: "iphone.radiowaves.left.and.right")
-                    .font(KFont.body(14)).foregroundStyle(Palette.background)
+                    .font(KFont.body(16)).foregroundStyle(Palette.background)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Capsule().fill(Palette.surface))
                     .padding(.top, 16)
@@ -325,14 +325,14 @@ struct LanternView: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 Text("Let the river take it.").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text("You don’t need to do anything now.").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                Text("You don’t need to do anything now.").font(KFont.body(16)).foregroundStyle(Palette.text2)
             }
             .padding(.vertical, 18)
             scene(panel)
             Text("Nothing to hold on to.").font(KFont.body(16)).foregroundStyle(Palette.text2).padding(.top, 40)
             Spacer()
             Button("Done for tonight") { go(.rest) }.buttonStyle(GhostButtonStyle())
-            Text("Leave whenever you’re ready.").font(KFont.body(14)).foregroundStyle(Palette.text3).padding(.bottom, 24)
+            Text("Leave whenever you’re ready.").font(KFont.body(16)).foregroundStyle(Palette.text3).padding(.bottom, 24)
         }
         .transition(.opacity)
     }
@@ -341,13 +341,13 @@ struct LanternView: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 Text("For now, you can rest.").font(KFont.heading(24)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text("The thought has passed.\nThere’s nothing you need to keep.").font(KFont.body(14)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
+                Text("The thought has passed.\nThere’s nothing you need to keep.").font(KFont.body(16)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
             }
             .padding(.vertical, 18)
             scene(panel, showLantern: false)
             VStack(spacing: 6) {
                 Text("Your words weren’t saved.").font(KFont.body(16)).foregroundStyle(Palette.gold)
-                Text("No history. No streak. Just this moment.").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                Text("No history. No streak. Just this moment.").font(KFont.body(16)).foregroundStyle(Palette.text2)
             }
             .padding(.top, 36)
             Spacer()

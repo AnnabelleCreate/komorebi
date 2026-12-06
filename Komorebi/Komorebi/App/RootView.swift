@@ -75,7 +75,7 @@ struct StatusBanner: View {
         if let message = store.saveProblem ?? (store.recoveredFromDamagedSave ? "Komorebi couldn’t read its saved data, so it started fresh. A backup was kept on this phone." : nil) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(Palette.gold)
-                Text(message).font(KFont.body(14)).foregroundStyle(Palette.text)
+                Text(message).font(KFont.body(16)).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
                 Button {
                     store.recoveredFromDamagedSave = false
@@ -142,7 +142,7 @@ struct KomorebiTabBar: View {
                             .frame(width: 52, height: 26)
                             .background(Capsule().fill(on ? Palette.gold : .clear))
                         Text(item.1)
-                            .font(on ? KFont.medium(13, relativeTo: .caption) : KFont.body(13, relativeTo: .caption))
+                            .font(on ? KFont.medium(16, relativeTo: .caption) : KFont.body(16, relativeTo: .caption))
                             .foregroundStyle(on ? Palette.text : Palette.text2)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)

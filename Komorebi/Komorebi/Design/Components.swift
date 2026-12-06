@@ -44,7 +44,7 @@ struct TextSizeSlider: View {
     @Binding var step: Int
     var body: some View {
         HStack(spacing: 12) {
-            Text("A").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text2).accessibilityHidden(true)
+            Text("A").font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text2).accessibilityHidden(true)
             Slider(value: Binding(get: { Double(step) },
                                   set: { v in
                                       let new = Int(v.rounded())
@@ -69,8 +69,10 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(KFont.medium(16))
             .foregroundStyle(Palette.background)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            // Long labels wrap instead of shrinking, so text never drops below 16 pt.
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 10)
             .padding(.horizontal, 24)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 52)
             .background(Capsule().fill(Palette.gold))
@@ -88,8 +90,9 @@ struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .font(KFont.medium(16))
             .foregroundStyle(Palette.text)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 10)
             .padding(.horizontal, 16)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 52)
             .background(Capsule().strokeBorder(Palette.text.opacity(0.9), lineWidth: 1.5))
@@ -161,7 +164,7 @@ struct ActivityTag: View {
     var body: some View {
         HStack(spacing: 5) {
             if let systemImage { Image(systemName: systemImage).font(.system(size: 12, weight: .medium)) }
-            Text(text).font(KFont.body(14, relativeTo: .caption))
+            Text(text).font(KFont.body(16, relativeTo: .caption))
         }
         .padding(.horizontal, 9)
         .frame(minHeight: 28)
@@ -178,7 +181,7 @@ struct FilterChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(selected ? KFont.medium(14) : KFont.body(14))
+                .font(selected ? KFont.medium(16) : KFont.body(16))
                 .padding(.horizontal, 15)
                 .frame(minHeight: 44)
                 .foregroundStyle(selected ? Palette.background : Palette.text2)
@@ -211,7 +214,7 @@ struct SectionLabel: View {
     var text: String
     var body: some View {
         Text(text.uppercased())
-            .font(KFont.medium(14, relativeTo: .caption))
+            .font(KFont.medium(16, relativeTo: .caption))
             .tracking(1.6)
             .foregroundStyle(Palette.gold)
             .accessibilityAddTraits(.isHeader)
@@ -222,19 +225,21 @@ struct Eyebrow: View {
     var text: String
     var body: some View {
         Text(text.uppercased())
-            .font(KFont.medium(14, relativeTo: .caption))
+            .font(KFont.medium(16, relativeTo: .caption))
             .tracking(1.6)
             .foregroundStyle(Palette.gold)
     }
 }
 
 /// Pill segmented control used across Settings and Profile.
+/// The options sit side by side when every label fits on one line at full size, and stack otherwise,
+/// so labels are never shrunk below 16 pt or cut off.
 struct PillPicker<Value: Hashable>: View {
     var options: [(Value, String)]
     @Binding var selection: Value
     var label: String
     var body: some View {
-        HStack(spacing: 0) {
+        PillRowLayout {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 let on = option.0 == selection
@@ -244,9 +249,9 @@ struct PillPicker<Value: Hashable>: View {
                     SoundEngine.shared.play(.tap, volume: 0.6)
                 } label: {
                     Text(option.1)
-                        .font(on ? KFont.medium(14) : KFont.body(14))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .font(on ? KFont.medium(16) : KFont.body(16))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(on ? Palette.background : Palette.text2)
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -258,9 +263,58 @@ struct PillPicker<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Palette.background))
+        // A capsule when the options sit in a row; rounded corners when they stack.
+        .background(RoundedRectangle(cornerRadius: 25, style: .continuous).fill(Palette.background))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+}
+
+/// Lays the pills out side by side at equal widths when the widest label fits on one line in its share,
+/// and stacks them full width when it doesn't (narrow phones, larger text sizes).
+struct PillRowLayout: Layout {
+    /// Room for the selected option's slightly bolder weight, so selecting never flips the layout.
+    private let slack: CGFloat = 6
+
+    private func fitsInRow(_ width: CGFloat, _ subviews: Subviews) -> Bool {
+        guard !subviews.isEmpty else { return true }
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return (widest + slack) * CGFloat(subviews.count) <= width
+    }
+
+    private func rowWidth(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
+        if let w = proposal.width, w.isFinite { return w }
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return (widest + slack) * CGFloat(subviews.count)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = rowWidth(proposal, subviews)
+        if fitsInRow(width, subviews) {
+            let share = width / CGFloat(max(subviews.count, 1))
+            let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).height }.max() ?? 0
+            return CGSize(width: width, height: height)
+        }
+        let height = subviews.reduce(CGFloat(0)) { $0 + $1.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if fitsInRow(bounds.width, subviews) {
+            let share = bounds.width / CGFloat(max(subviews.count, 1))
+            for (i, subview) in subviews.enumerated() {
+                subview.place(at: CGPoint(x: bounds.minX + share * CGFloat(i), y: bounds.minY), anchor: .topLeading,
+                              proposal: ProposedViewSize(width: share, height: bounds.height))
+            }
+        } else {
+            var y = bounds.minY
+            for subview in subviews {
+                let height = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+                subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: height))
+                y += height
+            }
+        }
     }
 }
 
@@ -273,7 +327,7 @@ struct SettingRow<Trailing: View>: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(KFont.body(16)).foregroundStyle(Palette.text)
-                if let detail { Text(detail).font(KFont.body(14, relativeTo: .footnote)).foregroundStyle(Palette.text2) }
+                if let detail { Text(detail).font(KFont.body(16, relativeTo: .footnote)).foregroundStyle(Palette.text2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
@@ -320,7 +374,7 @@ struct EmptyState: View {
         VStack(spacing: 12) {
             Image(systemName: systemImage).font(.system(size: 30)).foregroundStyle(Palette.gold)
             Text(title).font(KFont.heading(20)).foregroundStyle(Palette.text)
-            Text(message).font(KFont.body(14)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
+            Text(message).font(KFont.body(16)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
             if let actionTitle, let action {
                 Button(actionTitle, action: action).buttonStyle(SecondaryButtonStyle(fullWidth: false)).padding(.top, 4)
             }

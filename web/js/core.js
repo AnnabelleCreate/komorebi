@@ -35,7 +35,7 @@ const OLD_TEXT_SIZES = { standard: 0, large: 1, larger: 3 };
 const textStepOf = v => clamp(Math.round(+v || 0), 0, TEXT_SCALES.length - 1);
 const textScale = v => TEXT_SCALES[textStepOf(v)];
 /* The slider used in Settings and onboarding: a small "A", five stops, a large "A". */
-const textSizeSlider = (id, step) => `<div class="row g12"><span class="c2" aria-hidden="true" style="font:500 14px/1 var(--body)">A</span><div style="flex:1;min-width:0;display:flex">${slider(id, textStepOf(step), "Text size", 0, TEXT_SCALES.length - 1, 1)}</div><span class="c2" aria-hidden="true" style="font:500 24px/1 var(--body)">A</span></div>`;
+const textSizeSlider = (id, step) => `<div class="row g12"><span class="c2" aria-hidden="true" style="font:500 16px/1 var(--body)">A</span><div style="flex:1;min-width:0;display:flex">${slider(id, textStepOf(step), "Text size", 0, TEXT_SCALES.length - 1, 1)}</div><span class="c2" aria-hidden="true" style="font:500 24px/1 var(--body)">A</span></div>`;
 function bindTextSize(el, id, fn) {
   const r = el.querySelector("#" + id); if (!r) return;
   const label = () => r.setAttribute("aria-valuetext", TEXT_STEP_NAMES[textStepOf(r.value)]);
@@ -46,7 +46,7 @@ function bindTextSize(el, id, fn) {
 
 /* Reader text size (ReadingComfort.size in Models.swift): a slider from 14 to 26 points.
    A size saved by the old five-step picker carries over. */
-const READ_SIZE_MIN = 14, READ_SIZE_MAX = 26, READ_OLD_SIZES = [15, 17, 18.5, 20, 22];
+const READ_SIZE_MIN = 16, READ_SIZE_MAX = 26, READ_OLD_SIZES = [15, 17, 18.5, 20, 22];
 function readSize(c) {
   return clamp(typeof c.size === "number" ? c.size : 18.5, READ_SIZE_MIN, READ_SIZE_MAX);
 }
@@ -588,7 +588,7 @@ function confirmDialog({ title, message, options, cancel = "Cancel" }) {
   const host = $("#overlays");
   const scrim = document.createElement("div"); scrim.className = "scrim";
   const el = document.createElement("div"); el.className = "dialog"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true");
-  el.innerHTML = `<div class="grp"><div class="msg">${title ? `<div class="md f14 c2">${esc(title)}</div>` : ""}${message ? `<div class="bd f13 c3" style="margin-top:4px">${esc(message)}</div>` : ""}</div>${options.map((o, i) => `<button class="opt${o.danger ? " danger" : ""}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div><button class="opt cancel" data-i="-1">${esc(cancel)}</button>`;
+  el.innerHTML = `<div class="grp"><div class="msg">${title ? `<div class="md f16 c2">${esc(title)}</div>` : ""}${message ? `<div class="bd f16 c3" style="margin-top:4px">${esc(message)}</div>` : ""}</div>${options.map((o, i) => `<button class="opt${o.danger ? " danger" : ""}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div><button class="opt cancel" data-i="-1">${esc(cancel)}</button>`;
   host.append(scrim, el);
   const close = () => { scrim.classList.remove("on"); el.classList.remove("on"); setTimeout(() => { scrim.remove(); el.remove(); }, 420); };
   scrim.addEventListener("click", close);
@@ -599,7 +599,7 @@ function confirmDialog({ title, message, options, cancel = "Cancel" }) {
 let toastTimer = 0;
 function toast(text) {
   const b = $("#banner");
-  b.innerHTML = `<span class="cg">${icon("exclamationmark.circle", 20)}</span><span class="bd f14 c1 grow">${esc(text)}</span>`;
+  b.innerHTML = `<span class="cg">${icon("exclamationmark.circle", 20)}</span><span class="bd f16 c1 grow">${esc(text)}</span>`;
   b.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => b.classList.remove("on"), 3200);
 }
 
@@ -636,7 +636,7 @@ function leafOrbit(canvas) {
 function showLoading(message = "Just a moment…", { delay = 400, slowAfter = 8000, slowMessage = "This is taking a little longer than usual.", slowAction, slowActionTitle, host } = {}) {
   host = host || $("#device");
   const el = document.createElement("div"); el.className = "loading"; el.setAttribute("role", "status");
-  el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="col g8"><div class="bd f16 c1">${esc(message)}</div><div class="slow" hidden><div class="bd f14 c2">${esc(slowMessage)}</div>${slowActionTitle ? `<button class="btn secondary" style="margin-top:16px">${esc(slowActionTitle)}</button>` : ""}</div></div>`;
+  el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="col g8"><div class="bd f16 c1">${esc(message)}</div><div class="slow" hidden><div class="bd f16 c2">${esc(slowMessage)}</div>${slowActionTitle ? `<button class="btn secondary" style="margin-top:16px">${esc(slowActionTitle)}</button>` : ""}</div></div>`;
   el.style.zIndex = 85;
   host.appendChild(el);
   const stop = leafOrbit(el.querySelector("canvas"));
@@ -662,5 +662,5 @@ function bindRange(el, id, fn, done) {
   if (done) r.addEventListener("change", () => done(+r.value));
 }
 const screenTitle = (title, sub) => `<div class="screen-title"><h1 class="ttl xb f32">${esc(title)}</h1>${sub ? `<p class="bd f16 c2 lh">${esc(sub)}</p>` : ""}</div>`;
-const emptyState = (ic, title, msg, actTitle, act) => `<div class="empty">${icon(ic)}<div class="ttl f20">${esc(title)}</div><div class="bd f14 c2">${esc(msg)}</div>${actTitle ? `<button class="btn secondary" data-act="${act}" style="margin-top:4px">${esc(actTitle)}</button>` : ""}</div>`;
+const emptyState = (ic, title, msg, actTitle, act) => `<div class="empty">${icon(ic)}<div class="ttl f20">${esc(title)}</div><div class="bd f16 c2">${esc(msg)}</div>${actTitle ? `<button class="btn secondary" data-act="${act}" style="margin-top:4px">${esc(actTitle)}</button>` : ""}</div>`;
 const coverImg = (s, w) => `<img class="cover-img" src="img/cover-${s.id}.png" alt="" style="width:${w}px" loading="lazy">`;

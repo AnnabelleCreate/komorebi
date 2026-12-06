@@ -25,7 +25,7 @@ struct OnboardingView: View {
                 }
                 Spacer()
                 if step > 0 && step < 4 {
-                    Text("\(step) of 3").font(KFont.body(14)).foregroundStyle(Palette.text3)
+                    Text("\(step) of 3").font(KFont.body(16)).foregroundStyle(Palette.text3)
                     Spacer()
                 }
                 Button("Skip for now") { finish(skipped: true) }
@@ -131,7 +131,7 @@ struct OnboardingView: View {
             .kCard(radius: 14)
             if prompts.permission == .denied && wantsPrompt {
                 Text("Notifications are off for Komorebi in iPhone Settings. You can turn them on later, or use the Lock Screen widget instead.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.warm)
+                    .font(KFont.body(16)).foregroundStyle(Palette.warm)
             }
             Spacer(); Spacer()
         }

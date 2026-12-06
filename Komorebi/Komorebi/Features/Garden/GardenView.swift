@@ -49,7 +49,7 @@ struct GardenView: View {
                     VStack(spacing: 12) {
                         Text("The sand couldn’t be prepared.").font(KFont.heading(20)).foregroundStyle(Palette.text)
                         Text("Your phone may be low on memory. Closing other apps can help.")
-                            .font(KFont.body(14)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
+                            .font(KFont.body(16)).foregroundStyle(Palette.text2).multilineTextAlignment(.center)
                         Button("Try again") { garden.retrySetUp() }.buttonStyle(PrimaryButtonStyle(fullWidth: false))
                         Button("Leave the garden") { dismiss() }.buttonStyle(GhostButtonStyle())
                     }
@@ -334,7 +334,7 @@ struct GardenView: View {
         return FlowRow(spacing: 8) {
             ForEach(chips.indices, id: \.self) { i in
                 Button(chips[i].title) { Haptics.shared.tap(); chips[i].run() }
-                    .font(KFont.medium(14))
+                    .font(KFont.medium(16))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)

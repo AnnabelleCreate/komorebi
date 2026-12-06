@@ -197,7 +197,7 @@ struct ReaderView: View {
         var result = Text("")
         for (n, i) in slice.units.enumerated() {
             let color: Color
-            if let active { color = i == active ? Palette.text : Palette.text.opacity(0.45) } else { color = Palette.text }
+            if let active { color = i == active ? Palette.text : Palette.text.opacity(0.55)  // 5.4:1, still clearly dimmer } else { color = Palette.text }
             let piece = Text(text.units[i].text).foregroundColor(color)
             result = n == 0 ? piece : result + Text(separator) + piece
         }
@@ -210,10 +210,10 @@ struct ReaderView: View {
                 Image(systemName: "moon").font(.system(size: 24)).foregroundStyle(Palette.background)
                     .frame(width: 52, height: 52).background(Circle().fill(Palette.gold)).padding(.top, 24)
                 Text("The end.").font(KFont.heading(24)).foregroundStyle(Palette.text)
-                Text("\(story.title) · \(story.author)").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                Text("\(story.title) · \(story.author)").font(KFont.body(16)).foregroundStyle(Palette.text2)
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("A LINE TO KEEP").font(KFont.medium(14)).tracking(1).foregroundStyle(Palette.gold)
+                        Text("A LINE TO KEEP").font(KFont.medium(16)).tracking(1).foregroundStyle(Palette.gold)
                         Spacer()
                         let kept = store.hasKept(line: story.keepLine, from: story.id)
                         Button {
@@ -250,7 +250,7 @@ struct ReaderView: View {
                     Text(page >= endPage ? "Finished"
                          : openedAtBookmark ? "Opened at your bookmark · Page \(page + 1) of \(pages.count)"
                          : "Page \(page + 1) of \(pages.count) · \(text.minutesLeft(from: pages[page].firstUnit)) min left")
-                        .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 }
             }
             Spacer()
@@ -263,7 +263,7 @@ struct ReaderView: View {
         HStack {
             Text(story.title).font(KFont.medium(16)).foregroundStyle(Palette.text)
             Spacer()
-            Text("\(max(0, player.duration - player.elapsed).playbackTime) left").font(KFont.body(14)).foregroundStyle(Palette.text2).monospacedDigit()
+            Text("\(max(0, player.duration - player.elapsed).playbackTime) left").font(KFont.body(16)).foregroundStyle(Palette.text2).monospacedDigit()
             Button { player.toggle() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 15)).foregroundStyle(Palette.background)

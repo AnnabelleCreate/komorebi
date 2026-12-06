@@ -61,7 +61,7 @@ struct ProfileView: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Tap the star to make one your go-to. It sits at the top of Tonight, and your widget opens it.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text2)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text2)
                 ForEach(items) { item in FavoriteCard(item: item) }
             }
         }
@@ -76,7 +76,7 @@ struct ProfileView: View {
             VStack(spacing: 10) {
                 ForEach(store.state.orders) { order in PurchaseCard(order: order) }
                 Text("Beta: purchases are saved on this phone. Payments ran in test mode.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity)
             }
         }
     }
@@ -100,9 +100,9 @@ struct FavoriteCard: View {
                 }
                 Text(item.title).font(KFont.heading(20)).foregroundStyle(Palette.text)
                 if isGoTo {
-                    Label("Your go-to", systemImage: "star.fill").font(KFont.medium(14)).foregroundStyle(Palette.gold)
+                    Label("Your go-to", systemImage: "star.fill").font(KFont.medium(16)).foregroundStyle(Palette.gold)
                 } else {
-                    Text(item.subtitle).font(KFont.body(14)).foregroundStyle(Palette.text2).lineLimit(1)
+                    Text(item.subtitle).font(KFont.body(16)).foregroundStyle(Palette.text2).lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

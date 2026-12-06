@@ -53,7 +53,7 @@ ACTIVITY_SCREENS.reader = route => {
       return `<div class="reader">
         <div class="row g12 px16" style="padding-top:var(--st);padding-bottom:8px">
           <button class="cib" data-act="close" aria-label="Close">${icon("xmark")}</button>
-          <div class="col g2 grow"><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f14 c2 one" id="rInfo"></div></div></div>
+          <div class="col g2 grow"><div class="ttl f20 one">${esc(story.title)}</div><div class="bd f16 c2 one" id="rInfo"></div></div></div>
         <div class="pages" id="pages" aria-live="off"></div>
         <div id="rMini"></div>
         <div class="col g10 px16" style="padding-bottom:calc(var(--sb) + 8px)">
@@ -149,8 +149,8 @@ ACTIVITY_SCREENS.reader = route => {
     const kept = Store.hasKept(story.keepLine, story.id);
     end.innerHTML = `<div class="col g16" style="align-items:center;text-align:center;padding-top:24px">
       <span style="width:52px;height:52px;border-radius:26px;background:var(--gold);color:var(--bg);display:grid;place-items:center">${icon("moon", 24)}</span>
-      <div class="ttl f24">The end.</div><div class="bd f14 c2">${esc(story.title)} · ${esc(story.author)}</div>
-      <div class="card flat r16 col g12 p16 w100" style="text-align:left"><div class="row between"><span class="md f14 cg" style="letter-spacing:.07em">A LINE TO KEEP</span>
+      <div class="ttl f24">The end.</div><div class="bd f16 c2">${esc(story.title)} · ${esc(story.author)}</div>
+      <div class="card flat r16 col g12 p16 w100" style="text-align:left"><div class="row between"><span class="md f16 cg" style="letter-spacing:.07em">A LINE TO KEEP</span>
         <button class="ib" data-act="keep"${kept ? " disabled" : ""} aria-label="${kept ? "Kept in your Profile" : "Keep this line"}">${icon(kept ? "bookmark.fill" : "bookmark")}</button></div>
         <p style="font:400 calc(18px*var(--t))/1.55 var(--serif)" class="c1">“${esc(story.keepLine)}”</p></div>
       <button class="btn primary full" style="margin-top:8px" data-act="done">Back to Tonight</button></div>`;
@@ -187,7 +187,7 @@ ACTIVITY_SCREENS.reader = route => {
     el.querySelector("[data-act=next]").disabled = page >= endPage();
     const mini = el.querySelector("#rMini");
     if (listeningHere() && (Narration.isPlaying || Narration.elapsed > 1)) {
-      mini.innerHTML = `<div class="mini" data-act="mini" role="button" aria-label="Open player"><span class="md f16 c1 grow one">${esc(story.title)}</span><span class="bd f14 c2" style="font-variant-numeric:tabular-nums">${playbackTime(Math.max(0, Narration.duration - Narration.elapsed))} left</span>
+      mini.innerHTML = `<div class="mini" data-act="mini" role="button" aria-label="Open player"><span class="md f16 c1 grow one">${esc(story.title)}</span><span class="bd f16 c2" style="font-variant-numeric:tabular-nums">${playbackTime(Math.max(0, Narration.duration - Narration.elapsed))} left</span>
         <button class="playbig" style="width:40px;height:40px;margin:2px" data-act="miniToggle" aria-label="${Narration.isPlaying ? "Pause" : "Play"}">${icon(Narration.isPlaying ? "pause.fill" : "play.fill", 16)}</button></div>`;
     } else mini.innerHTML = "";
   }
@@ -281,9 +281,9 @@ ACTIVITY_SCREENS.listen = route => {
           <h2 class="ttl f20 center">Listening</h2></div>
         <div class="sc" id="lScroll"><div class="col g20 px16" style="align-items:center;justify-content:center;min-height:100%;padding-top:12px;padding-bottom:12px">
           <img src="img/cover-${story.id}.png" alt="" draggable="false" style="height:220px;width:auto;aspect-ratio:600/870;border-radius:8px;background:var(--card)">
-          <div class="col g6 center"><h1 class="ttl f28">${esc(story.title)}</h1><div class="bd f14 c2">${esc(story.author)} · LibriVox recording</div></div>
+          <div class="col g6 center"><h1 class="ttl f28">${esc(story.title)}</h1><div class="bd f16 c2">${esc(story.author)} · LibriVox recording</div></div>
           <div id="lBody" class="w100"></div></div></div>
-        <div class="bd f14 c3 center px16" style="padding-bottom:calc(var(--sb) + 12px)">Audio keeps playing when your screen is off, and fades out gently.</div>
+        <div class="bd f16 c3 center px16" style="padding-bottom:calc(var(--sb) + 12px)">Audio keeps playing when your screen is off, and fades out gently.</div>
         <div id="lOverlay"></div></div>`;
     },
     mounted(el) {
@@ -361,14 +361,14 @@ ACTIVITY_SCREENS.listen = route => {
       if (shape === "problem") body.innerHTML = `<div class="card col g12 p20 center" style="align-items:center"><span class="cg">${icon("speaker.slash", 28)}</span><p class="bd f16 c1">${esc(N.problem)}</p><button class="btn primary full" data-act="readInstead">Read the story</button></div>`;
       else if (shape === "wait") body.innerHTML = `<div style="height:220px"></div>`;
       else body.innerHTML = `<div class="col g20">
-        <div class="col g6"><input type="range" id="lScrub" min="0" max="${Math.max(1, N.duration)}" step="0.5" value="${N.elapsed}" aria-label="Position"><div class="row between bd f14 c2" style="font-variant-numeric:tabular-nums"><span id="lEl"></span><span id="lLeft"></span></div></div>
+        <div class="col g6"><input type="range" id="lScrub" min="0" max="${Math.max(1, N.duration)}" step="0.5" value="${N.elapsed}" aria-label="Position"><div class="row between bd f16 c2" style="font-variant-numeric:tabular-nums"><span id="lEl"></span><span id="lLeft"></span></div></div>
         <div class="transport"><div class="row" style="justify-content:flex-end"><button class="round" data-act="back15" aria-label="Back 15 seconds">${icon("gobackward.15")}</button></div>
           <button class="playbig" data-act="play" aria-label="${N.isPlaying ? "Pause" : "Play"}">${icon(N.isPlaying ? "pause.fill" : "play.fill")}</button>
           <div class="row" style="gap:16px"><button class="round" data-act="fwd15" aria-label="Forward 15 seconds">${icon("goforward.15")}</button>
-          <button class="md f14 c1" style="width:48px;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(251,237,214,.8)" data-act="rate" aria-label="Speed ${N.rate === 1 ? "normal" : N.rate.toFixed(1)}">${N.rate === 1 ? "1×" : N.rate.toFixed(1) + "×"}</button></div></div>
-        <div class="col g12"><div class="row between"><span class="md f16 c1">Stop playing</span><span class="bd f14 cg" id="lFade"></span></div>
+          <button class="md f16 c1" style="width:48px;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(251,237,214,.8)" data-act="rate" aria-label="Speed ${N.rate === 1 ? "normal" : N.rate.toFixed(1)}">${N.rate === 1 ? "1×" : N.rate.toFixed(1) + "×"}</button></div></div>
+        <div class="col g12"><div class="row between"><span class="md f16 c1">Stop playing</span><span class="bd f16 cg" id="lFade"></span></div>
           <div class="row g8" style="overflow-x:auto;scrollbar-width:none">${["off", "endOfStory", "fifteen", "thirty"].map(k => `<button class="chip" data-act="timer" data-v="${k}" aria-pressed="${N.sleepTimer === k}">${SLEEP[k].label}</button>`).join("")}</div>
-          ${N.sleepEndsAt ? `<div class="row g8"><span class="bd f14 c2 grow">Still awake? Add time</span><button class="chip gold" data-act="add" data-v="5" aria-label="Add 5 minutes">+ 5 min</button><button class="chip gold" data-act="add" data-v="15" aria-label="Add 15 minutes">+ 15 min</button></div>` : ""}</div></div>`;
+          ${N.sleepEndsAt ? `<div class="row g8"><span class="bd f16 c2 grow">Still awake? Add time</span><button class="chip gold" data-act="add" data-v="5" aria-label="Add 5 minutes">+ 5 min</button><button class="chip gold" data-act="add" data-v="15" aria-label="Add 15 minutes">+ 15 min</button></div>` : ""}</div></div>`;
       const r = body.querySelector("#lScrub");
       if (r) {
         r.addEventListener("pointerdown", () => { scrubbing = true; });

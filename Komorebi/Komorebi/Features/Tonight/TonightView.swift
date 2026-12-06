@@ -111,10 +111,10 @@ struct TonightView: View {
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Prefer paper?").font(KFont.heading(20)).foregroundStyle(Palette.text)
-                            Text("This month’s kit: a sand tray, two paperbacks and quiet hands.").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                            Text("This month’s kit: a sand tray, two paperbacks and quiet hands.").font(KFont.body(16)).foregroundStyle(Palette.text2)
                         }
                         Spacer()
-                        Text("See kits").font(KFont.medium(14)).foregroundStyle(Palette.text)
+                        Text("See kits").font(KFont.medium(16)).foregroundStyle(Palette.text)
                             .padding(.horizontal, 14).frame(minHeight: 44)
                             .overlay(Capsule().strokeBorder(Palette.outlineStrong))
                     }
@@ -124,7 +124,7 @@ struct TonightView: View {
                 .buttonStyle(.plain)
 
                 Text("No scores. No streaks. Nothing to keep up with.")
-                    .font(KFont.body(14)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity).padding(.top, 4)
+                    .font(KFont.body(16)).foregroundStyle(Palette.text3).frame(maxWidth: .infinity).padding(.top, 4)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -168,7 +168,7 @@ struct SectionHeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(KFont.heading(20)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-            if let subtitle { Text(subtitle).font(KFont.body(14)).foregroundStyle(Palette.text2) }
+            if let subtitle { Text(subtitle).font(KFont.body(16)).foregroundStyle(Palette.text2) }
         }
     }
 }
@@ -186,11 +186,11 @@ struct GoToCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
                         Image(systemName: "star.fill").font(.system(size: 11))
-                        Text("YOUR GO-TO").font(KFont.medium(12, relativeTo: .caption)).tracking(1.4)
+                        Text("YOUR GO-TO").font(KFont.medium(16, relativeTo: .caption)).tracking(1.4)
                     }
                     .foregroundStyle(Palette.gold)
                     Text(item.title).font(KFont.heading(20)).foregroundStyle(Palette.text).lineLimit(1)
-                    Text(item.shortLine).font(KFont.body(14)).foregroundStyle(Palette.text2).lineLimit(1)
+                    Text(item.shortLine).font(KFont.body(16)).foregroundStyle(Palette.text2).lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.right")
@@ -284,12 +284,12 @@ struct StoryShelf: View {
                         }
                         .accessibilityHidden(true)
                         Text(current.title).font(KFont.heading(24)).foregroundStyle(Palette.text)
-                        Text("\(current.origin) · \(current.author)").font(KFont.body(14)).foregroundStyle(Palette.text2)
+                        Text("\(current.origin) · \(current.author)").font(KFont.body(16)).foregroundStyle(Palette.text2)
                         HStack(spacing: 14) {
                             Label("\(current.readMinutes) min read", systemImage: "book")
                             Label("\(current.listenMinutes) min listen", systemImage: "headphones")
                         }
-                        .font(KFont.body(14)).foregroundStyle(Palette.gold)
+                        .font(KFont.body(16)).foregroundStyle(Palette.gold)
                         NavigationLink(value: current.id) {
                             Label("Open", systemImage: "arrow.right").labelStyle(TrailingIconLabelStyle())
                         }
@@ -380,7 +380,7 @@ struct SmallActivityCard: View {
                     .clipped()
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.title).font(KFont.heading(20)).foregroundStyle(Palette.text).lineLimit(2)
-                    Text(item.shortLine).font(KFont.body(14, relativeTo: .caption)).foregroundStyle(Palette.text2).lineLimit(2)
+                    Text(item.shortLine).font(KFont.body(16, relativeTo: .caption)).foregroundStyle(Palette.text2).lineLimit(2)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -428,7 +428,7 @@ struct MiniPlayer: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(story.title).font(KFont.medium(16)).foregroundStyle(Palette.text).lineLimit(1)
                         Text("\(playing ? "Now playing" : "Paused") · \(max(0, duration - position).playbackTime) left")
-                            .font(KFont.body(13, relativeTo: .caption)).foregroundStyle(Palette.text2).lineLimit(1)
+                            .font(KFont.body(16, relativeTo: .caption)).foregroundStyle(Palette.text2).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Button {
