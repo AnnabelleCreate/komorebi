@@ -197,7 +197,7 @@ struct ReaderView: View {
         var result = Text("")
         for (n, i) in slice.units.enumerated() {
             let color: Color
-            if let active { color = i == active ? Palette.text : Palette.text.opacity(0.45) } else { color = Palette.text }
+            if let active { color = i == active ? Palette.text : Palette.text.opacity(0.55) } else { color = Palette.text }
             let piece = Text(text.units[i].text).foregroundColor(color)
             result = n == 0 ? piece : result + Text(separator) + piece
         }

@@ -10,7 +10,7 @@
 
 :root {
   --bg: #141726; --card: #1C2139; --raised: #262C4A;
-  --text: #FBEDD6; --text2: #AEB8CA; --text3: #8A91A5;
+  --text: #FBEDD6; --text2: #AEB8CA; --text3: #959CB0;
   --gold: #F6CE87; --warm: #E28E78; --outline: #3A3E5A; --outline2: #7A8199; --surface: #E8F3FE;
   --head: "Urbanist", system-ui, sans-serif; --body: "Prompt", system-ui, sans-serif; --serif: "Literata", Georgia, serif;
   --t: 1; --st: 54px; --sb: 34px;
@@ -242,7 +242,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .ptext { color: var(--text); }
 .ptext .u { transition: color .4s; cursor: pointer; }
 @media (hover: hover) { .ptext .u:hover { text-decoration: underline; text-decoration-color: rgba(251,237,214,.25); text-underline-offset: 4px; } }
-.ptext.along .u { color: rgba(251,237,214,.45); }
+.ptext.along .u { color: rgba(251,237,214,.55); }
 .ptext.along .u.on { color: var(--text); }
 .measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }
 .mini { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 4px 6px 4px 16px; border-radius: 999px; background: var(--card); cursor: pointer; }

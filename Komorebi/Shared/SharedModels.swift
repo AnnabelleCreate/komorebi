@@ -160,7 +160,7 @@ enum Palette {
     static let cardRaised = Color(hex: 0x262C4A)
     static let text = Color(hex: 0xFBEDD6)
     static let text2 = Color(hex: 0xAEB8CA)
-    static let text3 = Color(hex: 0x8A91A5)
+    static let text3 = Color(hex: 0x959CB0)
     static let gold = Color(hex: 0xF6CE87)
     static let warm = Color(hex: 0xE28E78)
     static let outline = Color(hex: 0x3A3E5A)
